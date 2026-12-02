@@ -236,14 +236,17 @@ class PorterStemmer:
 
 
 _THREAD_LOCAL = threading.local()
-
-def stem_word(word: str) -> str:
-    """Stem a single word using a thread-local Porter Stemmer."""
+def _get_stemmer() -> PorterStemmer:
     stemmer = getattr(_THREAD_LOCAL, "stemmer", None)
     if stemmer is None:
         stemmer = PorterStemmer()
         _THREAD_LOCAL.stemmer = stemmer
-    return stemmer.stem(word)
+    return stemmer
+
+
+def stem_word(word: str) -> str:
+    """Stem a single word using a thread-local Porter Stemmer."""
+    return _get_stemmer().stem(word)
 
 def tokenize_and_preprocess(text: str) -> List[str]:
     """

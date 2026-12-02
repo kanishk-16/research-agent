@@ -1,56 +1,78 @@
-version: "3.9"
-
 services:
   api:
     build: .
     container_name: ara-api
     command: python -m ui.server
+    restart: unless-stopped
     ports:
       - "5000:5000"
-      - "8000:8000"
     env_file:
       - .env
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgresql://ara:ara_password@postgres:5432/ara_db
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-ara}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ara_db}
     depends_on:
-      - redis
-      - postgres
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     volumes:
       - ./data:/app/data
 
   worker:
     build: .
     container_name: ara-worker
-    command: python -c "from search_agent.task_queue import BackgroundTaskQueue; q = BackgroundTaskQueue(redis_url='redis://redis:6379/0'); import time; time.sleep(86400)"
+    restart: unless-stopped
+    command: >
+      python -c "import signal, time;
+      from search_agent.task_queue import BackgroundTaskQueue;
+      q = BackgroundTaskQueue(redis_url='redis://redis:6379/0');
+      running = True;
+      signal.signal(signal.SIGTERM, lambda *_: globals().__setitem__('running', False));
+      signal.signal(signal.SIGINT, lambda *_: globals().__setitem__('running', False));
+      while running: time.sleep(5)"
     env_file:
       - .env
     environment:
       - REDIS_URL=redis://redis:6379/0
-      - DATABASE_URL=postgresql://ara:ara_password@postgres:5432/ara_db
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-ara}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ara_db}
     depends_on:
-      - redis
-      - postgres
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     volumes:
       - ./data:/app/data
 
   redis:
     image: redis:7-alpine
     container_name: ara-redis
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - redis_data:/data
 
   postgres:
     image: pgvector/pgvector:pg16
     container_name: ara-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ara
-      POSTGRES_PASSWORD: ara_password
-      POSTGRES_DB: ara_db
+      POSTGRES_USER: ${POSTGRES_USER:-ara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ara_db}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ara} -d ${POSTGRES_DB:-ara_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - pg_data:/var/lib/postgresql/data
 

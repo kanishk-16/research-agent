@@ -161,3 +161,30 @@ def test_step_7_passage_chunking_and_reranking():
     assert "middle" in focused_text.lower()
     assert "--- [" in focused_text
 
+
+def test_stem_word_thread_safety():
+    from concurrent.futures import ThreadPoolExecutor
+
+    words = [
+        "implementation",
+        "rag",
+        "evaluation",
+        "hallucination",
+        "retrieval",
+        "generation",
+        "architecture",
+        "robustness",
+        "latency",
+        "cat",
+    ]
+    expected = {w: stem_word(w) for w in words}
+
+    def _worker(_):
+        for _ in range(200):
+            for w in words:
+                assert stem_word(w) == expected[w]
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(_worker, range(8)))
+
+

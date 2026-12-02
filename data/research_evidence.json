@@ -1,27 +1,28 @@
 {
   "schema_version": "1.1",
-  "topic": "under what conditions RAG reduces hallucinations",
+  "topic": "How does microplastic exposure affect human reproductive health, and what evidence supports a causal relationship?",
   "research_plan_reference": "data/research_plan.json",
   "phase": "phase_2_researcher",
-  "summary": "[Synthesis temporarily unavailable — retry later. Extracted 0 findings across 19 sources for 'under what conditions RAG reduces hallucinations'.]\n\n**Extracted Findings Preview:**\nNo structured findings extracted.",
+  "summary": "## 1. Executive Summary & Epistemic Calibration\n- **Confidence Score:** 0.31 / 1.0 (LOW_HEDGED)\n- **Calibration Directive:** Preliminary / Qualified Confidence: Evidence exhibits high source concentration, significant unmet requirements, and unresolved empirical contradictions.\n\nCurrent investigations into the intersection of microplastic (MP) and nanoplastic (NP) exposure and human reproductive health point toward widespread bodily infiltration, yet direct causal relationships remain empirically unverified. While observational data and animal models suggest correlations between plastic particle accumulation and reproductive biomarkers (e.g., diminished ovarian reserve and altered semen parameters), the literature suffers from severe methodological limitations, an absence of established adverse outcome pathways (AOPs), and a critical lack of concentration-response data [S41, OA-W7167445556]. Consequently, assertions regarding human reproductive toxicity must be strictly qualified as preliminary.\n\n---\n\n## 6. Unresolved Research Gaps & Epistemic Conclusion\n\n### Unresolved Gaps\n* **Dose-Response Standardization:** Absence of standardized, environmentally relevant concentration-response curves for human reproductive tissues [OA-W7167445556].\n* **Adverse Outcome Pathways (AOPs):** Missing formalized frameworks bridging cellular oxidative stress/p38 activation to clinical fertility endpoints [S41].\n* **Longitudinal Data:** Complete lack of multi-generational or prospective human cohort studies tracking lifelong MP exposure against reproductive success [OA-W7217499831].\n\n### Epistemic Conclusion\nAt a confidence score of **0.31 (LOW_HEDGED)**, current data confirms that microplastics cross biological barriers and infiltrate human reproductive environments, accompanied by plausible cellular toxicity mechanisms (oxidative stress, endocrine disruption). However, because of severe methodological limitations, confounding chemical exposures, and the absence of validated adverse outcome pathways, **there is currently insufficient empirical evidence to establish a definitive causal relationship** between ambient microplastic exposure and human reproductive failure [S41, OA-W7167445556].",
   "evidence_gaps": [
-    "[Q1] Only 0 independent sources with quantitative evidence, but 2 required (total findings: 0).",
+    "[Q1] Only 1 independent sources with quantitative evidence, but 3 required (total findings: 1).",
     "[Q1] Only 0 independent sources with counter-evidence, but 1 required (total findings: 0).",
-    "[Q2] Only 0 independent sources with quantitative evidence, but 2 required (total findings: 0).",
+    "[Q2] Only 1 independent sources with quantitative evidence, but 4 required (total findings: 1).",
     "[Q2] Only 0 independent sources with counter-evidence, but 1 required (total findings: 0).",
-    "[Q3] Only 0 independent sources with quantitative evidence, but 1 required (total findings: 0).",
-    "[Q3] Only 0 independent sources with counter-evidence, but 1 required (total findings: 0)."
+    "[Q3] Only 1 independent sources with quantitative evidence, but 2 required (total findings: 1).",
+    "[Q3] Extracted 0 trade-offs and 2 limitations, but 0 direct counter refutations. 1 independent counter sources required.",
+    "[Q4] Extracted 0 trade-offs and 2 limitations, but 0 direct counter refutations. 1 independent counter sources required."
   ],
   "sufficiency_evaluation": [
     {
       "question_id": "Q1",
       "sufficient": false,
       "selected_source_count": 5,
-      "useful_source_count": 0,
-      "idle_source_count": 5,
-      "primary_source_count": 5,
-      "finding_count": 0,
-      "quantitative_count": 0,
+      "useful_source_count": 6,
+      "idle_source_count": 0,
+      "primary_source_count": 6,
+      "finding_count": 8,
+      "quantitative_count": 1,
       "counter_count": 0,
       "limitation_count": 0,
       "trade_off_count": 0,
@@ -30,7 +31,7 @@
         "counter_evidence"
       ],
       "evidence_gaps": [
-        "Only 0 independent sources with quantitative evidence, but 2 required (total findings: 0).",
+        "Only 1 independent sources with quantitative evidence, but 3 required (total findings: 1).",
         "Only 0 independent sources with counter-evidence, but 1 required (total findings: 0)."
       ]
     },
@@ -38,11 +39,11 @@
       "question_id": "Q2",
       "sufficient": false,
       "selected_source_count": 5,
-      "useful_source_count": 0,
-      "idle_source_count": 5,
-      "primary_source_count": 5,
-      "finding_count": 0,
-      "quantitative_count": 0,
+      "useful_source_count": 5,
+      "idle_source_count": 1,
+      "primary_source_count": 4,
+      "finding_count": 5,
+      "quantitative_count": 1,
       "counter_count": 0,
       "limitation_count": 0,
       "trade_off_count": 0,
@@ -51,7 +52,7 @@
         "counter_evidence"
       ],
       "evidence_gaps": [
-        "Only 0 independent sources with quantitative evidence, but 2 required (total findings: 0).",
+        "Only 1 independent sources with quantitative evidence, but 4 required (total findings: 1).",
         "Only 0 independent sources with counter-evidence, but 1 required (total findings: 0)."
       ]
     },
@@ -59,37 +60,41 @@
       "question_id": "Q3",
       "sufficient": false,
       "selected_source_count": 5,
-      "useful_source_count": 0,
-      "idle_source_count": 5,
-      "primary_source_count": 5,
-      "finding_count": 0,
-      "quantitative_count": 0,
+      "useful_source_count": 6,
+      "idle_source_count": 2,
+      "primary_source_count": 6,
+      "finding_count": 6,
+      "quantitative_count": 1,
       "counter_count": 0,
-      "limitation_count": 0,
+      "limitation_count": 2,
       "trade_off_count": 0,
       "missing_requirements": [
         "quantitative_evidence",
         "counter_evidence"
       ],
       "evidence_gaps": [
-        "Only 0 independent sources with quantitative evidence, but 1 required (total findings: 0).",
-        "Only 0 independent sources with counter-evidence, but 1 required (total findings: 0)."
+        "Only 1 independent sources with quantitative evidence, but 2 required (total findings: 1).",
+        "Extracted 0 trade-offs and 2 limitations, but 0 direct counter refutations. 1 independent counter sources required."
       ]
     },
     {
       "question_id": "Q4",
-      "sufficient": true,
+      "sufficient": false,
       "selected_source_count": 5,
-      "useful_source_count": 0,
-      "idle_source_count": 5,
-      "primary_source_count": 5,
-      "finding_count": 0,
+      "useful_source_count": 2,
+      "idle_source_count": 3,
+      "primary_source_count": 2,
+      "finding_count": 2,
       "quantitative_count": 0,
       "counter_count": 0,
-      "limitation_count": 0,
+      "limitation_count": 2,
       "trade_off_count": 0,
-      "missing_requirements": [],
-      "evidence_gaps": []
+      "missing_requirements": [
+        "counter_evidence"
+      ],
+      "evidence_gaps": [
+        "Extracted 0 trade-offs and 2 limitations, but 0 direct counter refutations. 1 independent counter sources required."
+      ]
     }
   ],
   "contradictions": [],
@@ -99,6 +104,8 @@
       "Semantic Scholar"
     ],
     "unique_publication_years": [
+      2022,
+      2023,
       2024,
       2025,
       2026
@@ -107,30 +114,30 @@
     "unique_benchmarks": []
   },
   "contract_enforcement": {
-    "compliance_score": 0.12,
+    "compliance_score": 0.44,
     "contract_status": "VIOLATED",
     "question_compliance": [
       {
         "question_id": "Q1",
-        "score": 0.0,
-        "status": "UNMET",
+        "score": 0.5,
+        "status": "PARTIAL",
         "clauses": [
           {
             "clause": "minimum_sources",
-            "target": 3,
-            "actual": 0,
-            "met": false
+            "target": 4,
+            "actual": 6,
+            "met": true
           },
           {
             "clause": "minimum_primary_sources",
-            "target": 2,
-            "actual": 0,
-            "met": false
+            "target": 3,
+            "actual": 5,
+            "met": true
           },
           {
             "clause": "minimum_quantitative_sources",
-            "target": 2,
-            "actual": 0,
+            "target": 3,
+            "actual": 1,
             "met": false
           },
           {
@@ -143,25 +150,25 @@
       },
       {
         "question_id": "Q2",
-        "score": 0.0,
+        "score": 0.25,
         "status": "UNMET",
         "clauses": [
           {
             "clause": "minimum_sources",
-            "target": 3,
-            "actual": 0,
-            "met": false
+            "target": 5,
+            "actual": 5,
+            "met": true
           },
           {
             "clause": "minimum_primary_sources",
-            "target": 2,
-            "actual": 0,
+            "target": 4,
+            "actual": 3,
             "met": false
           },
           {
             "clause": "minimum_quantitative_sources",
-            "target": 2,
-            "actual": 0,
+            "target": 4,
+            "actual": 1,
             "met": false
           },
           {
@@ -174,25 +181,25 @@
       },
       {
         "question_id": "Q3",
-        "score": 0.0,
-        "status": "UNMET",
+        "score": 0.5,
+        "status": "PARTIAL",
         "clauses": [
           {
             "clause": "minimum_sources",
-            "target": 2,
-            "actual": 0,
-            "met": false
+            "target": 4,
+            "actual": 6,
+            "met": true
           },
           {
             "clause": "minimum_primary_sources",
-            "target": 2,
-            "actual": 0,
-            "met": false
+            "target": 3,
+            "actual": 3,
+            "met": true
           },
           {
             "clause": "minimum_quantitative_sources",
-            "target": 1,
-            "actual": 0,
+            "target": 2,
+            "actual": 1,
             "met": false
           },
           {
@@ -210,15 +217,15 @@
         "clauses": [
           {
             "clause": "minimum_sources",
-            "target": 2,
-            "actual": 0,
+            "target": 3,
+            "actual": 2,
             "met": false
           },
           {
             "clause": "minimum_primary_sources",
             "target": 1,
-            "actual": 0,
-            "met": false
+            "actual": 2,
+            "met": true
           },
           {
             "clause": "minimum_quantitative_sources",
@@ -228,295 +235,836 @@
           },
           {
             "clause": "minimum_counter_evidence_sources",
-            "target": 0,
+            "target": 1,
             "actual": 0,
-            "met": true
+            "met": false
           }
         ]
       }
     ],
-    "summary": "Contract compliance VIOLATED (Score: 12.0%). 2/16 requirements verified across 4 sub-questions."
+    "summary": "Contract compliance VIOLATED (Score: 44.0%). 7/16 requirements verified across 4 sub-questions."
   },
   "questions": [
     {
       "question_id": "Q1",
-      "question": "What retrieval configuration parameters (such as top-k, chunk size, and re-ranking) correlate with reduced hallucination rates in RAG systems?",
-      "status": "insufficient",
-      "findings": [],
+      "question": "What are the primary routes of human exposure to microplastics and their presence in reproductive tissues?",
+      "status": "partial",
+      "findings": [
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W7216666976"
+          ],
+          "claim": "Human exposure to nano- and microplastics occurs via ingestion, inhalation, and dermal contact, with plastics having been detected in human tissues including the placenta.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7216666976",
+              "evidence_type": "qualitative",
+              "evidence_text": "NMP exposure can happen through ingestion, inhalation and dermal contact, and have been detected in brain, lung, blood and placental human tissues.",
+              "location_in_source": "Abstract"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F1"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W7216666976"
+          ],
+          "claim": "Ingestion of contaminated food and water represents the main route of human exposure to microplastics, with estimated ingestion upwards of 5 g each week.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7216666976",
+              "evidence_type": "quantitative",
+              "evidence_text": "The main route of human exposure to NMPs is through the ingestion of contaminated food and water. Thus, humans have been reported to ingest upwards of 5 g of microplastics each week.",
+              "location_in_source": "Abstract"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F2"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W4385478093"
+          ],
+          "claim": "Children and adults ingest hundreds of microplastic specks per day, estimated at over 500 for children and nearly 900 for adults.",
+          "stance": "support",
+          "confidence": "medium",
+          "evidence": [
+            {
+              "source_id": "OA-W4385478093",
+              "evidence_type": "quantitative",
+              "evidence_text": "In fact, one 2021 study estimated that children ingest more than 500 microplastic specks per day, while adults take in nearly 900.",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F3"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W4391359389"
+          ],
+          "claim": "Microplastics are present in air, food, and water, leading to exposure via inhalation, ingestion, and dermal absorption.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W4391359389",
+              "evidence_type": "qualitative",
+              "evidence_text": "Microplastics are in the air , they're in food, and they're in water. You can breathe them, eat them, and chemicals on them can also absorb into your skin.",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F4"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W4220900610"
+          ],
+          "claim": "Detection of microplastics in human lung tissue supports inhalation as an exposure route for environmental microplastics.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W4220900610",
+              "evidence_type": "qualitative",
+              "evidence_text": "The results support inhalation as a route of exposure for environmental MPs, and this characterisation of types and levels can now inform realistic conditions for laboratory exposure experiments",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F5"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "S21"
+          ],
+          "claim": "Total microplastics and specific polymer types such as PVC in follicular fluid are significantly associated with an increased risk of diminished ovarian reserve (DOR) and negatively correlate with anti-Müllerian hormone and antral follicle count.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S21",
+              "evidence_type": "quantitative",
+              "evidence_text": "PVC (adjusted OR = 1.223, 95% CI: 1.009–1.483, p = 0.040), and total MPs levels (adjusted OR = 1.174, 95% CI: 1.011–1.363, p = 0.036) remained associated with DOR risk.",
+              "location_in_source": "Main Text"
+            },
+            {
+              "source_id": "S21",
+              "evidence_type": "qualitative",
+              "evidence_text": "Total MPs, PE, and PVC abundance showed negative correlations with anti-Müllerian hormone levels, and total MPs negatively correlated with antral follicle count (p < 0.05).",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (PVC)",
+              "baseline_score": null,
+              "experimental_score": 1.223,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.009,
+              "range_max": 1.483,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            },
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (Total MPs)",
+              "baseline_score": null,
+              "experimental_score": 1.174,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.011,
+              "range_max": 1.363,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            }
+          ],
+          "evl_status": "validated",
+          "finding_id": "Q1-F6",
+          "routed_from_question": "Q2"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W7204746473"
+          ],
+          "claim": "Human exposure to microplastics and nanoplastics occurs unavoidably through ingestion, inhalation, and dermal contact due to their ubiquitous distribution across environmental matrices.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7204746473",
+              "evidence_type": "qualitative",
+              "evidence_text": "These particles are now ubiquitously distributed across environmental matrices, including aquatic systems, soil, air, and food chains, making human exposure unavoidable through ingestion, inhalation, and dermal contact",
+              "location_in_source": "Section 1"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F7"
+        },
+        {
+          "question_id": "Q1",
+          "source_ids": [
+            "OA-W7204746473"
+          ],
+          "claim": "Recent studies have confirmed the presence of microplastics and nanoplastics in multiple human reproductive tissues and fluids, including semen, testicular tissue, ovarian follicular fluid, cervicovaginal secretions, placenta, and breast milk.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7204746473",
+              "evidence_type": "qualitative",
+              "evidence_text": "Recent studies have confirmed their presence in multiple human reproductive tissues and fluids, including semen, testicular tissue, ovarian follicular fluid, cervicovaginal secretions, placenta, and breast milk, raising concerns regarding their potential implications for reproductive health.",
+              "location_in_source": "Abstract"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q1-F8"
+        }
+      ],
       "counter_evidence": [],
       "evidence_gaps": [
-        "No findings extracted from selected sources for this question.",
-        "Quantitative evidence required by Planner, but no quantitative records extracted.",
         "Counter evidence required by Planner, but no actual counter stance findings extracted."
       ]
     },
     {
       "question_id": "Q2",
-      "question": "Under what specific data conditions or noise thresholds does RAG fail to mitigate hallucinations and instead increase unfaithful generations?",
-      "status": "insufficient",
-      "findings": [],
+      "question": "What is the association between microplastic exposure and male/female reproductive biomarkers and fertility outcomes?",
+      "status": "partial",
+      "findings": [
+        {
+          "question_id": "Q2",
+          "source_ids": [
+            "S21"
+          ],
+          "claim": "Total microplastics and specific polymer types such as PVC in follicular fluid are significantly associated with an increased risk of diminished ovarian reserve (DOR) and negatively correlate with anti-Müllerian hormone and antral follicle count.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S21",
+              "evidence_type": "quantitative",
+              "evidence_text": "PVC (adjusted OR = 1.223, 95% CI: 1.009–1.483, p = 0.040), and total MPs levels (adjusted OR = 1.174, 95% CI: 1.011–1.363, p = 0.036) remained associated with DOR risk.",
+              "location_in_source": "Main Text"
+            },
+            {
+              "source_id": "S21",
+              "evidence_type": "qualitative",
+              "evidence_text": "Total MPs, PE, and PVC abundance showed negative correlations with anti-Müllerian hormone levels, and total MPs negatively correlated with antral follicle count (p < 0.05).",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (PVC)",
+              "baseline_score": null,
+              "experimental_score": 1.223,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.009,
+              "range_max": 1.483,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            },
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (Total MPs)",
+              "baseline_score": null,
+              "experimental_score": 1.174,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.011,
+              "range_max": 1.363,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            }
+          ],
+          "evl_status": "validated",
+          "finding_id": "Q2-F1"
+        },
+        {
+          "question_id": "Q2",
+          "source_ids": [
+            "OA-W7167701166"
+          ],
+          "claim": "Microplastics have been detected in human testicles as well as canine testes, raising concerns regarding male reproductive health and potential fertility impacts.",
+          "stance": "support",
+          "confidence": "medium",
+          "evidence": [
+            {
+              "source_id": "OA-W7167701166",
+              "evidence_type": "qualitative",
+              "evidence_text": "The latest bad news on microplastics and human health emerged last week, when a study from researchers at the University of New Mexico examined 47 canine and 23 human testes, taken from neutering operations and cadavers, respectively. All of those testicles had microplastics inside",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q2-F2"
+        },
+        {
+          "question_id": "Q2",
+          "source_ids": [
+            "OA-W7225199727"
+          ],
+          "claim": "A study investigating the associations between microplastic exposure in human feces, gut microbiota, and semen quality found that fecal microplastics and altered gut microbiota are linked to poor semen quality and abnormal semen parameters.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7225199727",
+              "evidence_type": "qualitative",
+              "evidence_text": "Therefore, this study investigates the associations between MP exposure in human feces, gut microbiota, and semen quality. These findings provide a scientific basis for investigating the health risks of MPs, exploring their toxicological mechanisms, and understanding the potential causes of poor semen quality.",
+              "location_in_source": "Passage 5"
+            },
+            {
+              "source_id": "OA-W7225199727",
+              "evidence_type": "qualitative",
+              "evidence_text": "The case is defined as the men having at least one abnormality of the five indicators of semen quality parameter (including semen volume <1.5 mL, sperm concentration <15 × 106/mL, NP < 8%, PR < 32%, and total motility <40%), and the control comprises the men with normal of all five semen quality parameters.",
+              "location_in_source": "Passage 5"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q2-F3"
+        },
+        {
+          "question_id": "Q2",
+          "source_ids": [
+            "S13"
+          ],
+          "claim": "Microplastics and nanoplastics have been detected in human placental tissue, ovarian follicles, and follicular fluid, and their exposure is associated with hormonal dysregulation (altered FSH, LH, and estradiol levels), ovarian fibrosis, and reduced oocyte quality.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S13",
+              "evidence_type": "qualitative",
+              "evidence_text": "Findings indicate that MPs are now being detected in human placental tissue and ovarian follicles, follicular fluid, confirming the ability to cross biological barriers. Exposure has been associated with hormonal dysregulation (altered FSH, LH, and estradiol levels), ovarian fibrosis, reduced oocyte quality, precocious puberty, and uterine fibroids.",
+              "location_in_source": "ABSTRACT"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q2-F4"
+        },
+        {
+          "question_id": "Q2",
+          "source_ids": [
+            "S14"
+          ],
+          "claim": "Evidence increasingly links micro(nano)plastics to reproductive toxicity in both males and females, with adverse outcomes potentially attributed to oxidative stress, inflammation, apoptosis, gut microbiota imbalance, ferroptosis, fibrosis, cellular senescence, and abnormal hypothalamic-pituitary-gonadal axis.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S14",
+              "evidence_type": "qualitative",
+              "evidence_text": "With declining global fertility and rising reproductive health issues, evidence increasingly links micro(nano)plastics to reproductive toxicity and great progress has been achieved. Here, we comprehensively synthesized the updated evidence on male and female reproductive, placental, embryonic, intergenerational and transgenerational toxicity caused by micro(nano)plastics...",
+              "location_in_source": "Abstract"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q2-F5"
+        }
+      ],
       "counter_evidence": [],
       "evidence_gaps": [
-        "No findings extracted from selected sources for this question.",
-        "Quantitative evidence required by Planner, but no quantitative records extracted.",
         "Counter evidence required by Planner, but no actual counter stance findings extracted."
       ]
     },
     {
       "question_id": "Q3",
-      "question": "How do parametric model size and pre-training data quality interact with retrieval augmentation in suppressing hallucinations?",
-      "status": "insufficient",
-      "findings": [],
+      "question": "What toxicological mechanisms link microplastic exposure to reproductive cellular dysfunction and endocrine disruption?",
+      "status": "partial",
+      "findings": [
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "OA-W4408207690"
+          ],
+          "claim": "Microplastic exposure causes reproductive toxicity via oxidative stress as a central mechanism leading to cellular and molecular damage, including altered gametogenesis and hormonal regulation.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W4408207690",
+              "evidence_type": "qualitative",
+              "evidence_text": "This review critically examines the current understanding of MP-induced reproductive toxicity, with a particular focus on oxidative stress as a central mechanism of cellular and molecular damage. We analyse the pathways through which MPs infiltrate reproductive tissues, their transformation within biological systems, and the subsequent generation of reactive oxygen species (ROS).",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q3-F1"
+        },
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "OA-W7217022184"
+          ],
+          "claim": "Endocrine disruption from microplastics is correlated with changes in hormone concentrations and reproductive health indicators, primarily driven by the leaching of additives and sorbed endocrine-disrupting substances.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7217022184",
+              "evidence_type": "qualitative",
+              "evidence_text": "Results are expected to verify the foreshadowed hypotheses of the correlation between the body burden of microplastics with the change in concentration of certain hormones and the reproductive health indicators, mostly due to leaching of additives and sorbed endocrine disrupting substances.",
+              "location_in_source": "Abstract"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q3-F2"
+        },
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "S41"
+          ],
+          "claim": "While studies report oxidative stress, gene expression changes, and altered metabolism following microplastic exposure, there is a lack of established adverse outcome pathways connecting these cellular endpoints directly to organism- or population-level reproductive effects.",
+          "stance": "limitation",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S41",
+              "evidence_type": "methodological",
+              "evidence_text": "While several studies reported gene expression changes, altered metabolism, oxidative stress or tissue inflammation following microplastic exposure, few provided clear relationships between these endpoints and more api- cal effects at the organism or population level.",
+              "location_in_source": "Passage 17"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q3-F3"
+        },
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "S21"
+          ],
+          "claim": "Total microplastics and specific polymer types such as PVC in follicular fluid are significantly associated with an increased risk of diminished ovarian reserve (DOR) and negatively correlate with anti-Müllerian hormone and antral follicle count.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "S21",
+              "evidence_type": "quantitative",
+              "evidence_text": "PVC (adjusted OR = 1.223, 95% CI: 1.009–1.483, p = 0.040), and total MPs levels (adjusted OR = 1.174, 95% CI: 1.011–1.363, p = 0.036) remained associated with DOR risk.",
+              "location_in_source": "Main Text"
+            },
+            {
+              "source_id": "S21",
+              "evidence_type": "qualitative",
+              "evidence_text": "Total MPs, PE, and PVC abundance showed negative correlations with anti-Müllerian hormone levels, and total MPs negatively correlated with antral follicle count (p < 0.05).",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (PVC)",
+              "baseline_score": null,
+              "experimental_score": 1.223,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.009,
+              "range_max": 1.483,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            },
+            {
+              "model": null,
+              "dataset": null,
+              "task": "Diminished Ovarian Reserve (DOR) Risk Assessment",
+              "metric": "Adjusted Odds Ratio (Total MPs)",
+              "baseline_score": null,
+              "experimental_score": 1.174,
+              "absolute_difference": null,
+              "relative_difference": null,
+              "multiplier": null,
+              "range_min": 1.011,
+              "range_max": 1.363,
+              "location_in_source": "Main Text",
+              "source_id": "S21"
+            }
+          ],
+          "evl_status": "validated",
+          "finding_id": "Q3-F4",
+          "routed_from_question": "Q2"
+        },
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "OA-W4403762844"
+          ],
+          "claim": "Polyethylene terephthalate microplastic exposure induces male reproductive toxicity via oxidative stress and p38 MAPK signaling pathway activation.",
+          "stance": "support",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W4403762844",
+              "evidence_type": "qualitative",
+              "evidence_text": "Polyethylene Terephthalate Microplastic Exposure Induced Reproductive Toxicity Through Oxidative Stress and p38 Signaling Pathway Activation in Male Mice",
+              "location_in_source": "Title"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q3-F5"
+        },
+        {
+          "question_id": "Q3",
+          "source_ids": [
+            "OA-W7167445556"
+          ],
+          "claim": "Assessing the toxicological health risks of nano- and microplastics is hindered by methodological challenges, data gaps, and a lack of concentration-response relationships.",
+          "stance": "limitation",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7167445556",
+              "evidence_type": "qualitative",
+              "evidence_text": "Without the necessary exposure, epidemiological and toxicological data it is not possible to describe a concentration-response relationship and, consequently, quantify the potential risk to health from NMPs in the air.",
+              "location_in_source": "Passage 16"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q3-F6"
+        }
+      ],
       "counter_evidence": [],
       "evidence_gaps": [
-        "No findings extracted from selected sources for this question.",
-        "Quantitative evidence required by Planner, but no quantitative records extracted.",
         "Counter evidence required by Planner, but no actual counter stance findings extracted."
       ]
     },
     {
       "question_id": "Q4",
-      "question": "What evaluation benchmarks and metrics are most reliable for measuring hallucination reduction specifically attributable to RAG mechanisms?",
-      "status": "insufficient",
-      "findings": [],
+      "question": "What are the methodological limitations, gaps, and confounding factors in current research evaluating microplastics and human reproduction?",
+      "status": "partial",
+      "findings": [
+        {
+          "question_id": "Q4",
+          "source_ids": [
+            "OA-W7217499831"
+          ],
+          "claim": "Evaluations of microplastic exposure are limited by small sample sizes, variable detection thresholds, and a lack of longitudinal human health data.",
+          "stance": "limitation",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W7217499831",
+              "evidence_type": "methodological",
+              "evidence_text": "the analysis, methodological limitations and uncertainties were explicitly acknowledged, including small sample sizes, variability in detection thresholds, and the absence of longitudinal human health data.",
+              "location_in_source": "INTRODUCTION"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q4-F1"
+        },
+        {
+          "question_id": "Q4",
+          "source_ids": [
+            "OA-W4405540999"
+          ],
+          "claim": "Mammalian reproductive and developmental studies suffer from methodological limitations and high risk of bias affecting internal and construct validity.",
+          "stance": "limitation",
+          "confidence": "high",
+          "evidence": [
+            {
+              "source_id": "OA-W4405540999",
+              "evidence_type": "methodological",
+              "evidence_text": "This systematic review critically evaluates 24 mammalian studies reporting reproductive and developmental outcomes, with a particular focus on methodological rigor and risk of bias, highlighting the current limitations in the body of evidence in terms of internal and construct validity.",
+              "location_in_source": "Main Text"
+            }
+          ],
+          "quantitative_evidence": [],
+          "evl_status": "validated",
+          "finding_id": "Q4-F2"
+        }
+      ],
       "counter_evidence": [],
       "evidence_gaps": [
-        "No findings extracted from selected sources for this question."
+        "Counter evidence required by Planner, but no actual counter stance findings extracted."
       ]
     }
   ],
   "sources": [
     {
-      "source_id": "OA-W7166838690",
-      "title": "Guaranteeing Knowledge Integration with Joint Decoding for Retrieval-Augmented Generation",
-      "url": "https://doi.org/10.18653/v1/2026.acl-long.192",
-      "source_type": "peer_reviewed_paper",
+      "source_id": "OA-W4391359389",
+      "title": "Exposure to microplastics and human reproductive outcomes: A systematic review",
+      "url": "https://doi.org/10.1111/1471-0528.17756",
+      "source_type": "systematic_review",
       "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
-        "Q3"
+        "Q1"
       ],
       "selection_reason": {
-        "Q3": "top_ranked"
+        "Q1": "top_ranked"
       },
-      "ranking_score": 0.8319,
+      "ranking_score": 1.0577,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.3987,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5716,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "relevance_score": 0.9645,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7777,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.4319
+          "final_score": 1.0577
         },
         "Q2": {
-          "relevance_score": 0.4583,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5716,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "relevance_score": 0.5827,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7777,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.4964
+          "final_score": 0.639
         },
         "Q3": {
-          "relevance_score": 0.768,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5716,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "relevance_score": 0.3368,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7777,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.8319
+          "final_score": 0.3694
         },
         "Q4": {
-          "relevance_score": 0.4639,
+          "relevance_score": 0.5323,
           "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5716,
-          "content_status_bonus": 0.0,
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7777,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4283
+          "counter_bonus": 0.08,
+          "final_score": 0.5837
         }
       },
       "authors": [
-        "Zhengyi Zhao",
-        "Shubo Zhang",
-        "Zezhong Wang",
-        "Yuxi Zhang",
-        "Huimin Wang",
-        "Yutian Zhao",
-        "Yefeng Zheng",
-        "Binyang Li",
-        "Kam‐Fai Wong",
-        "Xian Wu"
+        "Kathryn Frances Hunt",
+        "Anna K. Davies",
+        "Abigail Fraser",
+        "Christy Burden",
+        "Amy Howell",
+        "Kirsten Buckley",
+        "Sam A. Harding",
+        "Danya Bakhbakhi"
       ],
-      "publication_year": 2026,
-      "doi": "https://doi.org/10.18653/v1/2026.acl-long.192",
-      "citation_count": 2,
+      "publication_year": 2024,
+      "doi": "https://doi.org/10.1111/1471-0528.17756",
+      "citation_count": 70,
       "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2026.acl-long.192.pdf",
+      "open_access_url": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1111/1471-0528.17756",
       "provider_name": "openalex"
     },
     {
-      "source_id": "OA-W4411486516",
-      "title": "In-Storage Acceleration of Retrieval Augmented Generation as a Service",
-      "url": "https://doi.org/10.1145/3695053.3731032",
+      "source_id": "OA-W7204746473",
+      "title": "Current Evidence Linking Microplastic Exposure and Reproductive Cancers",
+      "url": "https://doi.org/10.3390/jox16050163",
       "source_type": "peer_reviewed_paper",
       "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "is_useful": true,
+      "findings_yielded": 2,
       "selected_for_questions": [
-        "Q3"
+        "Q1"
       ],
       "selection_reason": {
-        "Q3": "top_ranked"
+        "Q1": "counter_evidence"
       },
-      "ranking_score": 0.8281,
+      "ranking_score": 0.9631,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.4107,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.4208
-        },
-        "Q2": {
-          "relevance_score": 0.405,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.415
-        },
-        "Q3": {
-          "relevance_score": 0.8081,
+          "relevance_score": 0.8845,
           "relevance_reason": "strong_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.8281
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8094,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.9631
         },
-        "Q4": {
-          "relevance_score": 0.462,
-          "relevance_reason": "moderate_title_match",
+        "Q2": {
+          "relevance_score": 0.7218,
+          "relevance_reason": "strong_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8094,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.4365
+          "final_score": 0.7282
+        },
+        "Q3": {
+          "relevance_score": 0.7399,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8094,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.7465
+        },
+        "Q4": {
+          "relevance_score": 0.4489,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8094,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.4529
         }
       },
       "authors": [
-        "Rohan Mahapatra",
-        "Harsha Santhanam",
-        "Christopher Priebe",
-        "Hanyang Xu",
-        "Hadi Esmaeilzadeh"
-      ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.1145/3695053.3731032",
-      "citation_count": 26,
-      "is_open_access": true,
-      "open_access_url": "https://dl.acm.org/doi/pdf/10.1145/3695053.3731032",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W7206154293",
-      "title": "SCoNE : Selective Context-aware Neuron Editing for Robust Retrieval-Augmented Generation",
-      "url": "https://doi.org/10.18653/2026.emnlp-main.2126",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q2"
-      ],
-      "selection_reason": {
-        "Q2": "top_ranked"
-      },
-      "ranking_score": 0.8043,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.3796,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.4071
-        },
-        "Q2": {
-          "relevance_score": 0.7499,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.8043
-        },
-        "Q3": {
-          "relevance_score": 0.3821,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.4098
-        },
-        "Q4": {
-          "relevance_score": 0.4236,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.3865
-        }
-      },
-      "authors": [
-        "Chaewon Kim",
-        "Seo Yeon Park"
+        "Barira Rais",
+        "Abul Vafa",
+        "Faten F. Bin Dayel",
+        "Summya Rashid"
       ],
       "publication_year": 2026,
-      "doi": "https://doi.org/10.18653/2026.emnlp-main.2126",
+      "doi": "https://doi.org/10.3390/jox16050163",
       "citation_count": 0,
       "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2026.emnlp-main.2126.pdf",
+      "open_access_url": "https://doi.org/10.3390/jox16050163",
       "provider_name": "openalex"
     },
     {
-      "source_id": "S2-b03cfca7672e60cb",
-      "title": "Rationale-Guided Retrieval Augmented Generation for Medical ...",
-      "url": "https://www.semanticscholar.org/paper/Rationale-Guided-Retrieval-Augmented-Generation-for-Sohn-Park/b03cfca7672e60cbe7999853e9c6f833ab20e012",
+      "source_id": "OA-W4403762844",
+      "title": "Polyethylene Terephthalate Microplastic Exposure Induced Reproductive Toxicity Through Oxidative Stress and p38 Signaling Pathway Activation in Male Mice",
+      "url": "https://doi.org/10.3390/toxics12110779",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q3"
+      ],
+      "selection_reason": {
+        "Q3": "top_ranked"
+      },
+      "ranking_score": 0.9177,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.5335,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7258,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.6169
+        },
+        "Q2": {
+          "relevance_score": 0.5595,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7258,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.647
+        },
+        "Q3": {
+          "relevance_score": 0.7936,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7258,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.9177
+        },
+        "Q4": {
+          "relevance_score": 0.3927,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7258,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4227
+        }
+      },
+      "authors": [
+        "Tianyang Li",
+        "Bohao Bian",
+        "Rihao Ji",
+        "Xiuwen Zhu",
+        "Xiaohui Wo",
+        "Qiankun Song",
+        "Zhigang Li",
+        "Feifei Wang",
+        "Yuqiao Jia"
+      ],
+      "publication_year": 2024,
+      "doi": "https://doi.org/10.3390/toxics12110779",
+      "citation_count": 31,
+      "is_open_access": true,
+      "open_access_url": "https://www.mdpi.com/2305-6304/12/11/779/pdf?version=1729866753",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "S2-bfe2dba7bd76d28a",
+      "title": "Associations between concentrations of microplastics in follicular fluid and the risk of diminished ovarian reserve.",
+      "url": "https://www.semanticscholar.org/paper/Associations-between-concentrations-of-in-fluid-and-Zhou-Lu/bfe2dba7bd76d28a2e64e7ce70313b977a53c36f",
       "source_type": "peer_reviewed_paper",
       "content_status": "full",
       "is_useful": false,
@@ -527,1146 +1075,1295 @@
       "selection_reason": {
         "Q2": "top_ranked"
       },
-      "ranking_score": 0.7401,
+      "ranking_score": 0.9111,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.3451,
-          "relevance_reason": "abstract_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.431,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.3389
-        },
-        "Q2": {
-          "relevance_score": 0.7536,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.431,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.7401
-        },
-        "Q3": {
-          "relevance_score": 0.1983,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.431,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.1948
-        },
-        "Q4": {
-          "relevance_score": 0.3881,
+          "relevance_score": 0.4474,
           "relevance_reason": "moderate_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.431,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7928,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.3501
+          "final_score": 0.4503
+        },
+        "Q2": {
+          "relevance_score": 0.9053,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7928,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.9111
+        },
+        "Q3": {
+          "relevance_score": 0.4601,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7928,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.4631
+        },
+        "Q4": {
+          "relevance_score": 0.4081,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.7928,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.4107
         }
       },
       "venue": "Semantic Scholar",
       "provider_name": "semanticscholar"
     },
     {
-      "source_id": "OA-W7167464161",
-      "title": "Mitigating Hallucination on Hallucination in RAG via Ensemble Voting",
-      "url": "https://doi.org/10.1109/cscwd68734.2026.11582530",
+      "source_id": "OA-W7167701166",
+      "title": "L26/P-456 Association of microplastic exposure on fertility and pregnancy outcomes: An updated systematic narrative review",
+      "url": "https://doi.org/10.1093/humrep/deag083.790",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q2"
+      ],
+      "selection_reason": {
+        "Q2": "top_ranked"
+      },
+      "ranking_score": 0.9103,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.8732,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.9103
+        },
+        "Q2": {
+          "relevance_score": 0.8131,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.8477
+        },
+        "Q3": {
+          "relevance_score": 0.4364,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4549
+        },
+        "Q4": {
+          "relevance_score": 0.3993,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4163
+        }
+      },
+      "authors": [
+        "Zoi Nikoloudaki",
+        "Kathryn Frances Hunt",
+        "Anna K. Davies",
+        "C. Burden",
+        "Kirsten Buckley",
+        "Danya Bakhbakhi"
+      ],
+      "publication_year": 2026,
+      "doi": "https://doi.org/10.1093/humrep/deag083.790",
+      "citation_count": 0,
+      "is_open_access": false,
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W7135202848",
+      "title": "Microplastic exposure and human health risks across the life cycle: a focus on reproduction, development, and aging",
+      "url": "https://doi.org/10.3389/fcell.2026.1778576",
       "source_type": "peer_reviewed_paper",
       "content_status": "full",
       "is_useful": false,
       "findings_yielded": 0,
+      "selected_for_questions": [
+        "Q4"
+      ],
+      "selection_reason": {
+        "Q4": "top_ranked"
+      },
+      "ranking_score": 0.8785,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.8235,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6619,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.8785
+        },
+        "Q2": {
+          "relevance_score": 0.4973,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6619,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.5305
+        },
+        "Q3": {
+          "relevance_score": 0.5465,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6619,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.583
+        },
+        "Q4": {
+          "relevance_score": 0.7317,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6619,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.7806
+        }
+      },
+      "authors": [
+        "Guosheng Liu",
+        "Tian Shi",
+        "Shengyao Tang",
+        "Xia Huang",
+        "Xiao Liu"
+      ],
+      "publication_year": 2026,
+      "doi": "https://doi.org/10.3389/fcell.2026.1778576",
+      "citation_count": 11,
+      "is_open_access": true,
+      "open_access_url": "https://public-pages-files-2025.frontiersin.org/journals/cell-and-developmental-biology/articles/10.3389/fcell.2026.1778576/pdf",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W4385478093",
+      "title": "Human Exposure to Microplastics and Its Associated Health Risks",
+      "url": "https://doi.org/10.1021/envhealth.3c00053",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q1"
+      ],
+      "selection_reason": {
+        "Q1": "top_ranked"
+      },
+      "ranking_score": 0.8772,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.7975,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8825,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.8772
+        },
+        "Q2": {
+          "relevance_score": 0.3818,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8825,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4199
+        },
+        "Q3": {
+          "relevance_score": 0.3863,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8825,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4249
+        },
+        "Q4": {
+          "relevance_score": 0.5884,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8825,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.6472
+        }
+      },
+      "authors": [
+        "Anqi Sun",
+        "Wen‐Xiong Wang"
+      ],
+      "publication_year": 2023,
+      "doi": "https://doi.org/10.1021/envhealth.3c00053",
+      "venue": "Semantic Scholar",
+      "citation_count": 354,
+      "is_open_access": true,
+      "open_access_url": "https://doi.org/10.1021/envhealth.3c00053",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W7204163316",
+      "title": "Microplastic in human body – a critical insight into current microplastic research",
+      "url": "https://doi.org/10.48095/ccko2026s58",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": false,
+      "findings_yielded": 0,
+      "selected_for_questions": [
+        "Q4"
+      ],
+      "selection_reason": {
+        "Q4": "top_ranked"
+      },
+      "ranking_score": 0.847,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.6685,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.6969
+        },
+        "Q2": {
+          "relevance_score": 0.3381,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.3525
+        },
+        "Q3": {
+          "relevance_score": 0.3075,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.3206
+        },
+        "Q4": {
+          "relevance_score": 0.8125,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.847
+        }
+      },
+      "authors": [
+        "Michaela Vykypělová",
+        "Varvara Khrapova",
+        "Ondřej Adamovský"
+      ],
+      "publication_year": 2026,
+      "doi": "https://doi.org/10.48095/ccko2026s58",
+      "citation_count": 0,
+      "is_open_access": true,
+      "open_access_url": "https://doi.org/10.48095/ccko2026s58",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "S13",
+      "title": "https://terra-docs.s3.us-east-2.amazonaws.com/IJHSR/Articles/volume8-issue18/IJHSR_2026_818_19.pdf",
+      "url": "https://terra-docs.s3.us-east-2.amazonaws.com/IJHSR/Articles/volume8-issue18/IJHSR_2026_818_19.pdf",
+      "source_type": "documentation",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q1",
+        "Q2",
+        "Q3"
+      ],
+      "selection_reason": {
+        "Q1": "quantitative_evidence",
+        "Q2": "quantitative_evidence",
+        "Q3": "quantitative_evidence"
+      },
+      "ranking_score": 0.8357,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.5263,
+          "relevance_reason": "moderate_semantic_match",
+          "source_quality_score": 0.78,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6674,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.5816
+        },
+        "Q2": {
+          "relevance_score": 0.7562,
+          "relevance_reason": "strong_semantic_match",
+          "source_quality_score": 0.78,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6674,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.8357
+        },
+        "Q3": {
+          "relevance_score": 0.5125,
+          "relevance_reason": "moderate_semantic_match",
+          "source_quality_score": 0.78,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6674,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.5664
+        },
+        "Q4": {
+          "relevance_score": 0.3922,
+          "relevance_reason": "moderate_semantic_match",
+          "source_quality_score": 0.78,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6674,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.402
+        }
+      }
+    },
+    {
+      "source_id": "OA-W7225199727",
+      "title": "Association between microplastic exposure and reduced semen quality and the mediating role of gut microbiota",
+      "url": "https://doi.org/10.3389/fpubh.2026.1975461",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q2"
+      ],
+      "selection_reason": {
+        "Q2": "top_ranked"
+      },
+      "ranking_score": 0.8097,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.5667,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.5908
+        },
+        "Q2": {
+          "relevance_score": 0.7767,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.8097
+        },
+        "Q3": {
+          "relevance_score": 0.4279,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.4461
+        },
+        "Q4": {
+          "relevance_score": 0.3527,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.3395
+        }
+      },
+      "authors": [
+        "Yecui Zhang",
+        "Letian Han",
+        "Yanling Wu",
+        "Qian Zhang",
+        "Yihe Wei",
+        "Wenwen Ge",
+        "Zhiping Wang"
+      ],
+      "publication_year": 2026,
+      "doi": "https://doi.org/10.3389/fpubh.2026.1975461",
+      "citation_count": 0,
+      "is_open_access": true,
+      "open_access_url": "https://www.frontiersin.org/journals/public-health/articles/10.3389/fpubh.2026.1975461/pdf",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W4401827866",
+      "title": "Detection of microplastics in human tissues and organs: A scoping review",
+      "url": "https://doi.org/10.7189/jogh.14.04179",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": false,
+      "findings_yielded": 0,
+      "selected_for_questions": [
+        "Q4"
+      ],
+      "selection_reason": {
+        "Q4": "top_ranked"
+      },
+      "ranking_score": 0.7811,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.6301,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8829,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.6931
+        },
+        "Q2": {
+          "relevance_score": 0.2778,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8829,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.3056
+        },
+        "Q3": {
+          "relevance_score": 0.3295,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8829,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.3624
+        },
+        "Q4": {
+          "relevance_score": 0.7101,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8829,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.7811
+        }
+      },
+      "authors": [
+        "Nur Sakinah Roslan",
+        "Yeong Yeh Lee",
+        "Yusof Shuaib Ibrahim",
+        "Sabiqah Tuan Anuar",
+        "Ku Mohd Kalkausar Ku Yusof",
+        "Lisa Ann Lai",
+        "Teresa A. Brentnall"
+      ],
+      "publication_year": 2024,
+      "doi": "https://doi.org/10.7189/jogh.14.04179",
+      "venue": "Semantic Scholar",
+      "citation_count": 356,
+      "is_open_access": true,
+      "open_access_url": "https://jogh.org/wp-content/uploads/2024/08/jogh-14-04179.pdf",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W7217499831",
+      "title": "Human Exposure to Microplastics: Pathways, Internal Distribution, Analytical Detection, and Emerging Toxicological Implications",
+      "url": "https://aimjournals.com/article-analytics/go/pdf.php?u=https%3A%2F%2Faimjournals.com%2Findex.php%2Fijnget%2Farticle%2Fview%2F416%2F365&j=ijnget&a=416&g=365",
+      "source_type": "academic",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
+      "selected_for_questions": [
+        "Q4"
+      ],
+      "selection_reason": {
+        "Q4": "top_ranked"
+      },
+      "ranking_score": 0.779,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.7713,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.779
+        },
+        "Q2": {
+          "relevance_score": 0.4381,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.4425
+        },
+        "Q3": {
+          "relevance_score": 0.5203,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.5255
+        },
+        "Q4": {
+          "relevance_score": 0.7588,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.7664
+        }
+      },
+      "authors": [
+        "Elena Marovic"
+      ],
+      "publication_year": 2025,
+      "citation_count": 0,
+      "is_open_access": true,
+      "open_access_url": "https://aimjournals.com/index.php/ijnget/article/download/416/365/884",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W7117701490",
+      "title": "Microplastics, Endocrine Disruptors, and Oxidative Stress: Mechanisms and Health Implications",
+      "url": "https://doi.org/10.3390/ijms27010399",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": false,
+      "findings_yielded": 0,
+      "selected_for_questions": [
+        "Q3"
+      ],
+      "selection_reason": {
+        "Q3": "counter_evidence"
+      },
+      "ranking_score": 0.7663,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.3366,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8225,
+          "content_status_bonus": 0.0,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.2898
+        },
+        "Q2": {
+          "relevance_score": 0.4499,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8225,
+          "content_status_bonus": 0.0,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.3873
+        },
+        "Q3": {
+          "relevance_score": 0.8145,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8225,
+          "content_status_bonus": 0.0,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.08,
+          "final_score": 0.7663
+        },
+        "Q4": {
+          "relevance_score": 0.2958,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8225,
+          "content_status_bonus": 0.0,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.2546
+        }
+      },
+      "authors": [
+        "Kalman Kovacs",
+        "József Bódis",
+        "Reka Anna Vass"
+      ],
+      "publication_year": 2025,
+      "doi": "https://doi.org/10.3390/ijms27010399",
+      "citation_count": 85,
+      "is_open_access": true,
+      "open_access_url": "https://www.mdpi.com/1422-0067/27/1/399/pdf?version=1767101560",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "OA-W7216666976",
+      "title": "Microplastics and Human Health: A Review of Possible Risk and Clinical Consequences",
+      "url": "https://reviewofconphil.com/index.php/journal/article/view/1168",
+      "source_type": "academic",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 2,
+      "selected_for_questions": [
+        "Q1"
+      ],
+      "selection_reason": {
+        "Q1": "quantitative_evidence"
+      },
+      "ranking_score": 0.7556,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.7481,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.7556
+        },
+        "Q2": {
+          "relevance_score": 0.3246,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.3278
+        },
+        "Q3": {
+          "relevance_score": 0.2621,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.2647
+        },
+        "Q4": {
+          "relevance_score": 0.5629,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.5235
+        }
+      },
+      "authors": [
+        "Bashayr Saeed Almutairi"
+      ],
+      "publication_year": 2024,
+      "citation_count": 0,
+      "is_open_access": true,
+      "open_access_url": "https://reviewofconphil.com/index.php/journal/article/download/1168/1190",
+      "provider_name": "openalex"
+    },
+    {
+      "source_id": "S14",
+      "title": "Environmental Micro(Nano)Plastics Pollution and Reproductive Threat: A Potential Threat to Male and Female Fertility and Offspring Health | Reviews of Environmental Contamination and Toxicology | Springer Nature Link",
+      "url": "https://link.springer.com/article/10.1007/s44169-026-00123-w",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
         "Q2"
       ],
       "selection_reason": {
         "Q2": "counter_evidence"
       },
-      "ranking_score": 0.7266,
+      "ranking_score": 0.7515,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.4872,
+          "relevance_score": 0.3956,
           "relevance_reason": "moderate_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8395,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6343,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.5084
+          "counter_bonus": 0.0,
+          "final_score": 0.3887
         },
         "Q2": {
-          "relevance_score": 0.6964,
+          "relevance_score": 0.7072,
           "relevance_reason": "strong_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8395,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6343,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.7266
+          "final_score": 0.7515
         },
         "Q3": {
-          "relevance_score": 0.6828,
+          "relevance_score": 0.5732,
           "relevance_reason": "strong_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8395,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6343,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.6578
+          "final_score": 0.5633
         },
         "Q4": {
-          "relevance_score": 0.548,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8395,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.528
-        }
-      },
-      "authors": [
-        "Zequn Xie",
-        "Zhengyang Sun"
-      ],
-      "publication_year": 2026,
-      "doi": "https://doi.org/10.1109/cscwd68734.2026.11582530",
-      "citation_count": 4,
-      "is_open_access": true,
-      "open_access_url": "https://arxiv.org/pdf/2603.27253",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W4408145721",
-      "title": "Hallucination Mitigation for Retrieval-Augmented Large Language Models: A Review",
-      "url": "https://doi.org/10.3390/math13050856",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q1",
-        "Q2"
-      ],
-      "selection_reason": {
-        "Q1": "counter_evidence",
-        "Q2": "quantitative_evidence"
-      },
-      "ranking_score": 0.7247,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.5278,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8589,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5945
-        },
-        "Q2": {
-          "relevance_score": 0.6434,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8589,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.7247
-        },
-        "Q3": {
-          "relevance_score": 0.2,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8589,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.2253
-        },
-        "Q4": {
-          "relevance_score": 0.4581,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8589,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4427
-        }
-      },
-      "authors": [
-        "Wan Zhang",
-        "Jing Zhang"
-      ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.3390/math13050856",
-      "venue": "Semantic Scholar",
-      "citation_count": 246,
-      "is_open_access": true,
-      "open_access_url": "https://www.mdpi.com/2227-7390/13/5/856/pdf?version=1741155108",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W4417104342",
-      "title": "Beyond Chunks and Graphs: Retrieval-Augmented Generation through Triplet-Driven Thinking",
-      "url": "https://doi.org/10.18653/v1/2026.findings-acl.1310",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q1"
-      ],
-      "selection_reason": {
-        "Q1": "top_ranked"
-      },
-      "ranking_score": 0.7149,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.6505,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6764,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.7149
-        },
-        "Q2": {
-          "relevance_score": 0.4606,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6764,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5062
-        },
-        "Q3": {
-          "relevance_score": 0.168,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6764,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.1846
-        },
-        "Q4": {
-          "relevance_score": 0.4485,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6764,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4211
-        }
-      },
-      "authors": [
-        "Shengbo Gong",
-        "Xianfeng Tang",
-        "Qi He",
-        "Carl Yang",
-        "Jin Yu Wei"
-      ],
-      "publication_year": 2026,
-      "doi": "https://doi.org/10.18653/v1/2026.findings-acl.1310",
-      "citation_count": 14,
-      "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2026.findings-acl.1310.pdf",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "S2-8212d4df209a2586",
-      "title": "Rethinking Chunk Size For Long-Document Retrieval: A Multi-Dataset Analysis",
-      "url": "https://www.semanticscholar.org/paper/Rethinking-Chunk-Size-For-Long-Document-Retrieval%3A-Bhat-Rudat/8212d4df209a2586f5ae375ea21622ee1dc0cb12",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q1"
-      ],
-      "selection_reason": {
-        "Q1": "top_ranked"
-      },
-      "ranking_score": 0.7135,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.7032,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6477,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.7135
-        },
-        "Q2": {
-          "relevance_score": 0.3254,
+          "relevance_score": 0.2782,
           "relevance_reason": "abstract_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6477,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.3302
-        },
-        "Q3": {
-          "relevance_score": 0.4374,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6477,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.4438
-        },
-        "Q4": {
-          "relevance_score": 0.3499,
-          "relevance_reason": "abstract_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6477,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.6343,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.327
+          "final_score": 0.2734
+        }
+      }
+    },
+    {
+      "source_id": "S2-f17bd7af819d59f5",
+      "title": "Persistent environmental endocrine-disrupting chemicals in ovarian follicular fluid and in vitro fertilization treatment outcome in women",
+      "url": "https://www.semanticscholar.org/paper/Persistent-environmental-endocrine-disrupting-in-in-Bj%C3%B6rvang-Damdimopoulou/f17bd7af819d59f5a7ac690b253e743705f09c43",
+      "source_type": "peer_reviewed_paper",
+      "content_status": "full",
+      "is_useful": false,
+      "findings_yielded": 0,
+      "selected_for_questions": [
+        "Q3"
+      ],
+      "selection_reason": {
+        "Q3": "top_ranked"
+      },
+      "ranking_score": 0.7467,
+      "ranking_by_question": {
+        "Q1": {
+          "relevance_score": 0.2644,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.1686,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.2413
+        },
+        "Q2": {
+          "relevance_score": 0.5315,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.1686,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.4851
+        },
+        "Q3": {
+          "relevance_score": 0.818,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.1686,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.7467
+        },
+        "Q4": {
+          "relevance_score": 0.238,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.1686,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.2172
         }
       },
       "venue": "Semantic Scholar",
       "provider_name": "semanticscholar"
     },
     {
-      "source_id": "OA-W4404345592",
-      "title": "CARROT: A Learned Cost-Constrained Retrieval Optimization System for RAG",
-      "url": "https://doi.org/10.1109/icde65706.2026.00162",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q1"
-      ],
-      "selection_reason": {
-        "Q1": "top_ranked"
-      },
-      "ranking_score": 0.7032,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.6348,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7352,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.7032
-        },
-        "Q2": {
-          "relevance_score": 0.5009,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7352,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5549
-        },
-        "Q3": {
-          "relevance_score": 0.1799,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7352,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.1993
-        },
-        "Q4": {
-          "relevance_score": 0.4694,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7352,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4449
-        }
-      },
-      "authors": [
-        "Ziting Wang",
-        "Haitao Yuan",
-        "Wei Dong",
-        "Gao Cong",
-        "Feifei Li"
-      ],
-      "publication_year": 2026,
-      "doi": "https://doi.org/10.1109/icde65706.2026.00162",
-      "citation_count": 36,
-      "is_open_access": true,
-      "open_access_url": "https://arxiv.org/pdf/2411.00744",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W4416034537",
-      "title": "Enhancing Financial RAG with Agentic AI and Multi-HyDE: A Novel Approach to Knowledge Retrieval and Hallucination Reduction",
-      "url": "https://doi.org/10.18653/v1/2025.finnlp-2.3",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q4"
-      ],
-      "selection_reason": {
-        "Q4": "top_ranked"
-      },
-      "ranking_score": 0.6757,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.613,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6983,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.6757
-        },
-        "Q2": {
-          "relevance_score": 0.4851,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6983,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5347
-        },
-        "Q3": {
-          "relevance_score": 0.2,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6983,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.2204
-        },
-        "Q4": {
-          "relevance_score": 0.706,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6983,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.6652
-        }
-      },
-      "authors": [
-        "Ryan George",
-        "Akshay Govind Srinivasan",
-        "Jayden Koshy Joe",
-        "M R Harshith",
-        "J Vijayavallabh",
-        "Hrushikesh Kant",
-        "Rahul Vimalkanth",
-        "Sachin S",
-        "Sudharshan Suresh"
-      ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.18653/v1/2025.finnlp-2.3",
-      "venue": "Semantic Scholar",
-      "citation_count": 20,
-      "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2025.finnlp-2.3.pdf",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W4411922903",
-      "title": "Retrieval-Augmented Generation (RAG): Advances and Challenges",
-      "url": "https://doi.org/10.7546/pecr.83.25.03",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q4"
-      ],
-      "selection_reason": {
-        "Q4": "top_ranked"
-      },
-      "ranking_score": 0.6579,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.53,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6671,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.5393
-        },
-        "Q2": {
-          "relevance_score": 0.5046,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6671,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.5135
-        },
-        "Q3": {
-          "relevance_score": 0.1749,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6671,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.08,
-          "final_score": 0.178
-        },
-        "Q4": {
-          "relevance_score": 0.7017,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.6671,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.6579
-        }
-      },
-      "authors": [
-        "Miroslava Dimitrova"
-      ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.7546/pecr.83.25.03",
-      "citation_count": 12,
-      "is_open_access": true,
-      "open_access_url": "https://doi.org/10.7546/pecr.83.25.03",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W4410145911",
-      "title": "Leveraging the Domain Adaptation of Retrieval Augmented Generation Models for Question Answering and for Hallucination Reduction",
-      "url": "https://doi.org/10.1007/978-3-031-89063-5_42",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q4"
-      ],
-      "selection_reason": {
-        "Q4": "top_ranked"
-      },
-      "ranking_score": 0.6552,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.5461,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.5159
-        },
-        "Q2": {
-          "relevance_score": 0.4458,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4211
-        },
-        "Q3": {
-          "relevance_score": 0.2,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.1889
-        },
-        "Q4": {
-          "relevance_score": 0.6936,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7147,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.6552
-        }
-      },
-      "authors": [
-        "Salman Rakin",
-        "Md. Abdur Rahman Shibly",
-        "Zahin Mohammad Hossain",
-        "Md. Mostofa Akbar",
-        "Zeeshan Khan"
-      ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.1007/978-3-031-89063-5_42",
-      "citation_count": 26,
-      "is_open_access": true,
-      "open_access_url": "https://arxiv.org/pdf/2410.17783",
-      "provider_name": "openalex"
-    },
-    {
-      "source_id": "OA-W7203956628",
-      "title": "Building a Reliable Retrieval-Augmented Generation (RAG) System with Hallucination Awareness",
-      "url": "https://aaltodoc.aalto.fi/handle/123456789/146923",
+      "source_id": "OA-W7217022184",
+      "title": "Linking Microplastics Exposure to Endocrine Disruption in Human Populations",
+      "url": "https://theaspd.com/index.php/ijes/article/view/832",
       "source_type": "academic",
       "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
-        "Q1"
+        "Q3"
       ],
       "selection_reason": {
-        "Q1": "top_ranked"
+        "Q3": "top_ranked"
       },
-      "ranking_score": 0.6441,
+      "ranking_score": 0.7353,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.7668,
-          "relevance_reason": "strong_title_match",
+          "relevance_score": 0.5416,
+          "relevance_reason": "moderate_title_match",
           "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
+          "planner_preference_score": 0.5,
           "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.6441
-        },
-        "Q2": {
-          "relevance_score": 0.5956,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5003
-        },
-        "Q3": {
-          "relevance_score": 0.1928,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.162
-        },
-        "Q4": {
-          "relevance_score": 0.5997,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5,
-          "content_status_bonus": 0.0,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.4078
+          "final_score": 0.5037
+        },
+        "Q2": {
+          "relevance_score": 0.3855,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.3585
+        },
+        "Q3": {
+          "relevance_score": 0.7906,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.7353
+        },
+        "Q4": {
+          "relevance_score": 0.5165,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.0,
+          "counter_bonus": 0.0,
+          "final_score": 0.4803
         }
       },
       "authors": [
-        "Loreta Pajaziti"
+        "Ashu Nayak",
+        "Gaurav Tamrakar",
+        "Bhumika Bansal"
       ],
-      "publication_year": 2026,
+      "publication_year": 2025,
       "citation_count": 0,
       "is_open_access": true,
-      "open_access_url": "https://aaltodoc.aalto.fi/bitstreams/0a383cde-9f4e-4563-9684-29da95cce14e/download",
+      "open_access_url": "https://theaspd.com/index.php/ijes/article/download/832/579",
       "provider_name": "openalex"
     },
     {
-      "source_id": "S25",
-      "title": "Making RALM Robust to Irrelevant Contexts via Layer Knowledge ...",
-      "url": "https://aclanthology.org/2025.findings-acl.188.pdf",
-      "source_type": "conference_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q2"
-      ],
-      "selection_reason": {
-        "Q2": "top_ranked"
-      },
-      "ranking_score": 0.6171,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.3107,
-          "relevance_reason": "abstract_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7642,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.3455
-        },
-        "Q2": {
-          "relevance_score": 0.5549,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7642,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.6171
-        },
-        "Q3": {
-          "relevance_score": 0.1696,
-          "relevance_reason": "partial_subject_overlap",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7642,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.1886
-        },
-        "Q4": {
-          "relevance_score": 0.2704,
-          "relevance_reason": "abstract_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7642,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.2575
-        }
-      }
-    },
-    {
-      "source_id": "S2-f7bd8c407d749efb",
-      "title": "Optimization of Limtations and Reduction of Hallucination in Llm Using Rag: a Performancedriven Framework",
-      "url": "https://www.semanticscholar.org/paper/Optimization-of-Limtations-and-Reduction-of-in-Llm-Dhande-Shinde/f7bd8c407d749efb2e8adc7ea4320e78efc018e6",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "source_id": "OA-W4405540999",
+      "title": "Effects of Microplastic Exposure on Human Digestive, Reproductive, and Respiratory Health: A Rapid Systematic Review",
+      "url": "https://doi.org/10.1021/acs.est.3c09524",
+      "source_type": "systematic_review",
+      "content_status": "snippet_only",
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
         "Q4"
       ],
       "selection_reason": {
-        "Q4": "top_ranked"
+        "Q4": "counter_evidence"
       },
-      "ranking_score": 0.5941,
+      "ranking_score": 0.7318,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.5627,
+          "relevance_score": 0.6191,
           "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.3891,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8581,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.5941
+          "final_score": 0.6245
         },
         "Q2": {
-          "relevance_score": 0.5483,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.3891,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "relevance_score": 0.7255,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8581,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.5789
+          "final_score": 0.7318
         },
         "Q3": {
-          "relevance_score": 0.4098,
+          "relevance_score": 0.4808,
           "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.3891,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8581,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.0,
           "counter_bonus": 0.08,
-          "final_score": 0.4327
+          "final_score": 0.485
         },
         "Q4": {
-          "relevance_score": 0.6266,
+          "relevance_score": 0.6908,
           "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.3891,
-          "content_status_bonus": 0.0,
+          "source_quality_score": 1.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.8581,
+          "content_status_bonus": 0.05,
           "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.5613
-        }
-      },
-      "venue": "Semantic Scholar",
-      "provider_name": "semanticscholar"
-    },
-    {
-      "source_id": "OA-W4404783652",
-      "title": "RAG-HAT: A Hallucination-Aware Tuning Pipeline for LLM in Retrieval-Augmented Generation",
-      "url": "https://doi.org/10.18653/v1/2024.emnlp-industry.113",
-      "source_type": "peer_reviewed_paper",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q3"
-      ],
-      "selection_reason": {
-        "Q3": "top_ranked"
-      },
-      "ranking_score": 0.5742,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.5534,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.5742
-        },
-        "Q2": {
-          "relevance_score": 0.4875,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.5058
-        },
-        "Q3": {
-          "relevance_score": 0.4298,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.4459
-        },
-        "Q4": {
-          "relevance_score": 0.5514,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.8,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.528
+          "counter_bonus": 0.08,
+          "final_score": 0.6968
         }
       },
       "authors": [
-        "Juntong Song",
-        "Xingguang Wang",
-        "Juno Zhu",
-        "Yuanhao Wu",
-        "Xuxin Cheng",
-        "Randy Zhong",
-        "Cheng Niu"
+        "Nicholas Chartres",
+        "Courtney Cooper",
+        "Garret D. Bland",
+        "Katherine Eileen Pelch",
+        "Sheiphali A. Gandhi",
+        "Abena BakenRa",
+        "Tracey J. Woodruff"
       ],
       "publication_year": 2024,
-      "doi": "https://doi.org/10.18653/v1/2024.emnlp-industry.113",
+      "doi": "https://doi.org/10.1021/acs.est.3c09524",
       "venue": "Semantic Scholar",
-      "citation_count": 99,
+      "citation_count": 243,
       "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2024.emnlp-industry.113.pdf",
+      "open_access_url": "https://doi.org/10.1021/acs.est.3c09524",
       "provider_name": "openalex"
     },
     {
-      "source_id": "S30",
-      "title": "Benchmarking retrieval augmented generation LLMs for Arabic noise robustness",
-      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13526670",
-      "source_type": "government",
-      "content_status": "full",
-      "is_useful": false,
-      "findings_yielded": 0,
-      "selected_for_questions": [
-        "Q4"
-      ],
-      "selection_reason": {
-        "Q4": "top_ranked"
-      },
-      "ranking_score": 0.5715,
-      "ranking_by_question": {
-        "Q1": {
-          "relevance_score": 0.542,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.85,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.7379,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.4353
-        },
-        "Q2": {
-          "relevance_score": 0.6471,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.85,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.7379,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5715
-        },
-        "Q3": {
-          "relevance_score": 0.3751,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.85,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7379,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.3763
-        },
-        "Q4": {
-          "relevance_score": 0.5757,
-          "relevance_reason": "strong_title_match",
-          "source_quality_score": 0.85,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.7379,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.4163
-        }
-      }
-    },
-    {
-      "source_id": "OA-W4412945185",
-      "title": "Removal of Hallucination on Hallucination: Debate-Augmented RAG",
-      "url": "https://doi.org/10.18653/v1/2025.acl-long.770",
+      "source_id": "OA-W4220900610",
+      "title": "Detection of microplastics in human lung tissue using μFTIR spectroscopy",
+      "url": "https://doi.org/10.1016/j.scitotenv.2022.154907",
       "source_type": "peer_reviewed_paper",
-      "content_status": "partial",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "content_status": "snippet_only",
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
-        "Q3"
+        "Q1"
       ],
       "selection_reason": {
-        "Q3": "top_ranked"
+        "Q1": "quantitative_evidence"
       },
-      "ranking_score": 0.568,
+      "ranking_score": 0.6736,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.4899,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7656,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5449
-        },
-        "Q2": {
-          "relevance_score": 0.5106,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7656,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.568
-        },
-        "Q3": {
-          "relevance_score": 0.4799,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7656,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.08,
-          "final_score": 0.5338
-        },
-        "Q4": {
-          "relevance_score": 0.5701,
+          "relevance_score": 0.618,
           "relevance_reason": "strong_title_match",
           "source_quality_score": 0.95,
-          "planner_preference_score": 1.0,
-          "tavily_score": 0.7656,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.95,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.6736
+        },
+        "Q2": {
+          "relevance_score": 0.2864,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.95,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.3122
+        },
+        "Q3": {
+          "relevance_score": 0.2537,
+          "relevance_reason": "abstract_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.95,
+          "content_status_bonus": 0.05,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.08,
+          "final_score": 0.2765
+        },
+        "Q4": {
+          "relevance_score": 0.3776,
+          "relevance_reason": "moderate_title_match",
+          "source_quality_score": 0.95,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.95,
+          "content_status_bonus": 0.05,
           "quantitative_bonus": 0.0,
-          "counter_bonus": 0.0,
-          "final_score": 0.5429
+          "counter_bonus": 0.08,
+          "final_score": 0.3814
         }
       },
       "authors": [
-        "Wentao Hu",
-        "Wengyu Zhang",
-        "Yiyang Jiang",
-        "Chen Zhang",
-        "Xiaoyong Wei",
-        "Qing Li"
+        "Lauren C. Jenner",
+        "Jeanette M. Rotchell",
+        "Robert T. Bennett",
+        "Michael Edward Cowen",
+        "Vasileios Tentzeris",
+        "Laura R. Sadofsky"
       ],
-      "publication_year": 2025,
-      "doi": "https://doi.org/10.18653/v1/2025.acl-long.770",
+      "publication_year": 2022,
+      "doi": "https://doi.org/10.1016/j.scitotenv.2022.154907",
       "venue": "Semantic Scholar",
-      "citation_count": 58,
+      "citation_count": 1838,
       "is_open_access": true,
-      "open_access_url": "https://aclanthology.org/2025.acl-long.770.pdf",
+      "open_access_url": "https://www.sciencedirect.com/science/article/pii/S0048969722020009/pdf",
       "provider_name": "openalex"
     },
     {
-      "source_id": "S40",
-      "title": "(PDF) Academia | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
-      "url": "https://www.academia.edu/122661827/Retrieval_Augmented_Generation_for_Knowledge_Intensive_NLP_Tasks",
+      "source_id": "OA-W7167445556",
+      "title": "The effect of microplastic-polystyrene exposure on mouse embryogenesis in vitro",
+      "url": "https://hdl.handle.net/10125/113455",
       "source_type": "academic",
-      "content_status": "partial",
-      "is_useful": false,
-      "findings_yielded": 0,
+      "content_status": "full",
+      "is_useful": true,
+      "findings_yielded": 1,
       "selected_for_questions": [
+        "Q2",
         "Q3"
       ],
       "selection_reason": {
-        "Q3": "top_ranked"
+        "Q2": "quantitative_evidence",
+        "Q3": "quantitative_evidence"
       },
-      "ranking_score": 0.5288,
+      "ranking_score": 0.6664,
       "ranking_by_question": {
         "Q1": {
-          "relevance_score": 0.3478,
-          "relevance_reason": "abstract_match",
-          "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5056,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.2646
-        },
-        "Q2": {
-          "relevance_score": 0.3983,
-          "relevance_reason": "moderate_title_match",
-          "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5056,
-          "content_status_bonus": 0.0,
-          "quantitative_bonus": 0.08,
-          "counter_bonus": 0.0,
-          "final_score": 0.303
-        },
-        "Q3": {
-          "relevance_score": 0.695,
+          "relevance_score": 0.6554,
           "relevance_reason": "strong_title_match",
           "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5056,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5452,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.08,
           "counter_bonus": 0.0,
-          "final_score": 0.5288
+          "final_score": 0.6664
+        },
+        "Q2": {
+          "relevance_score": 0.5622,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5452,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.5716
+        },
+        "Q3": {
+          "relevance_score": 0.5853,
+          "relevance_reason": "strong_title_match",
+          "source_quality_score": 0.82,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5452,
+          "content_status_bonus": 0.15,
+          "quantitative_bonus": 0.08,
+          "counter_bonus": 0.0,
+          "final_score": 0.5951
         },
         "Q4": {
-          "relevance_score": 0.4496,
+          "relevance_score": 0.3778,
           "relevance_reason": "moderate_title_match",
           "source_quality_score": 0.82,
-          "planner_preference_score": 0.0,
-          "tavily_score": 0.5056,
-          "content_status_bonus": 0.0,
+          "planner_preference_score": 0.5,
+          "tavily_score": 0.5452,
+          "content_status_bonus": 0.15,
           "quantitative_bonus": 0.0,
           "counter_bonus": 0.0,
-          "final_score": 0.3061
+          "final_score": 0.3539
         }
-      }
+      },
+      "authors": [
+        "Bailey Heneghan"
+      ],
+      "publication_year": 2026,
+      "citation_count": 1,
+      "is_open_access": true,
+      "open_access_url": "https://scholarspace.manoa.hawaii.edu/bitstreams/7dca4fbf-b02e-4d13-996c-e5afdcc8c5f4/download",
+      "provider_name": "openalex"
     }
   ],
-  "source_finding_map": {},
+  "source_finding_map": {
+    "OA-W7216666976": [
+      "Q1-F1",
+      "Q1-F2"
+    ],
+    "OA-W4385478093": [
+      "Q1-F3"
+    ],
+    "OA-W4391359389": [
+      "Q1-F4"
+    ],
+    "OA-W4220900610": [
+      "Q1-F5"
+    ],
+    "S21": [
+      "Q1-F6",
+      "Q2-F1",
+      "Q3-F4"
+    ],
+    "OA-W7167701166": [
+      "Q2-F2"
+    ],
+    "OA-W4408207690": [
+      "Q3-F1"
+    ],
+    "OA-W7217022184": [
+      "Q3-F2"
+    ],
+    "S41": [
+      "Q3-F3"
+    ],
+    "OA-W7217499831": [
+      "Q4-F1"
+    ],
+    "OA-W7204746473": [
+      "Q1-F7",
+      "Q1-F8"
+    ],
+    "OA-W7225199727": [
+      "Q2-F3"
+    ],
+    "S13": [
+      "Q2-F4"
+    ],
+    "S14": [
+      "Q2-F5"
+    ],
+    "OA-W4403762844": [
+      "Q3-F5"
+    ],
+    "OA-W7167445556": [
+      "Q3-F6"
+    ],
+    "OA-W4405540999": [
+      "Q4-F2"
+    ]
+  },
   "statistics": {
-    "candidate_sources": 335,
-    "canonical_sources": 268,
-    "selected_sources": 19,
-    "useful_sources": 0,
-    "idle_sources": 19,
-    "source_yield_rate": 0.0,
+    "candidate_sources": 720,
+    "canonical_sources": 720,
+    "selected_sources": 20,
+    "useful_sources": 14,
+    "idle_sources": 6,
+    "source_yield_rate": 0.7,
     "epistemic_triplet": {
-      "finding_count": 0,
-      "source_count": 0,
-      "independent_source_count": 0
+      "finding_count": 21,
+      "source_count": 14,
+      "independent_source_count": 17
     },
-    "retrieval_successes": 17,
+    "retrieval_successes": 18,
     "retrieval_failures": 0,
-    "sources_with_findings": 0,
-    "total_findings": 0,
-    "support_findings": 0,
+    "sources_with_findings": 17,
+    "total_findings": 21,
+    "support_findings": 17,
     "counter_findings": 0,
-    "limitation_findings": 0,
+    "limitation_findings": 4,
     "trade_off_findings": 0,
     "context_findings": 0,
-    "quantitative_findings": 0,
-    "unique_independent_sources": 0,
-    "concentration_ratio": 0.0,
+    "quantitative_findings": 3,
+    "unique_independent_sources": 17,
+    "concentration_ratio": 0.14,
     "contradictions_detected": 0,
-    "unmet_evidence_gaps": 6,
+    "unmet_evidence_gaps": 7,
     "evidence_diversity_score": 0.45
   }
 }

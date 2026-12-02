@@ -211,7 +211,7 @@ python main.py login
 
 ### Containerized Production Stack (Docker Compose)
 
-Launch the full production stack (`api`, `worker`, `redis`, and `postgres` with `pgvector`):
+Set `POSTGRES_PASSWORD` (and optionally `POSTGRES_USER` / `POSTGRES_DB`, see `.env.example`) in your `.env` file, then launch the full production stack (`api`, `worker`, `redis`, and `postgres` with `pgvector`, bound to `127.0.0.1` with service healthchecks):
 
 ```bash
 docker compose up --build -d
@@ -235,11 +235,11 @@ Every research run produces five synchronized artifacts in `data/`:
 
 ## 🧪 Testing
 
-ARA includes a comprehensive test suite (**223 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, and 5-gate EVL validation:
+ARA includes a comprehensive test suite (**224 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, and 5-gate EVL validation:
 
 ```bash
-# Run entire test suite (223 tests)
-pytest
+# Run entire test suite (224 tests)
+python -m pytest tests/ -v
 
 # Run latency profiler, cache integration, timeout routing & bug-fix tests
 pytest tests/test_latency_profiler.py tests/test_multi_tier_cache_integration.py tests/test_timeout_routing.py tests/test_bug_fixes.py -v

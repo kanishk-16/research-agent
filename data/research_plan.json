@@ -1,189 +1,193 @@
 {
-  "topic": "under what conditions RAG reduces hallucinations",
-  "domain": "AI/ML",
+  "topic": "How does microplastic exposure affect human reproductive health, and what evidence supports a causal relationship?",
+  "domain": "Medical",
   "research_mode": "causal",
   "temporal_sensitivity": "medium",
-  "hypothesis": "Retrieval-Augmented Generation reduces hallucination rates compared to parametric memory alone when retrieved passages have high semantic relevance and low noise, but may increase hallucinations if retrieved context contains factual inaccuracies or strong distractors.",
+  "hypothesis": "Microplastic exposure negatively impacts human reproductive health markers, including sperm quality and ovarian reserve, through mechanisms such as endocrine disruption and systemic inflammation.",
   "competing_hypotheses": [
-    "RAG consistently reduces hallucinations regardless of retrieval noise due to the model's ability to selectively attend to relevant facts.",
-    "RAG effectiveness in reducing hallucinations is entirely dependent on model scale rather than retrieval quality.",
-    "RAG introduces new failure modes such as faithful extraction of incorrect retrieved information, sometimes yielding higher net hallucination rates than closed-book generation."
+    "Microplastic exposure has no measurable impact on human reproductive health at current ambient exposure levels.",
+    "Observed correlations between microplastic accumulation and reproductive disorders are driven entirely by confounding socioeconomic and lifestyle factors.",
+    "Reproductive impacts are limited only to high occupational exposure scenarios and do not affect the general population."
   ],
   "falsification_criteria": [
-    "Empirical evidence showing that injecting irrelevant or deliberately contradictory retrieved context yields lower hallucination rates than clean context.",
-    "Controlled benchmarks demonstrating that RAG performance on factual accuracy is invariant to retriever top-k or retrieval relevance thresholds."
+    "Well-powered prospective cohort studies showing no correlation between internal microplastic burden and reproductive biomarkers after rigorous adjustment for confounders.",
+    "Toxicological and in vitro human cell studies demonstrating zero bioactivity or endocrine disruption at physiological concentrations equivalent to extreme human exposure."
   ],
   "evaluation_criteria": [
-    "Hallucination rate measured as the proportion of generated claims unsupported by the retrieved context or real-world facts.",
-    "Attribution accuracy defined as the percentage of correctly cited supporting spans from the retrieved context.",
-    "Faithfulness score evaluating whether generated text strictly adheres to retrieved context without unsupported extrapolations."
+    "Assessment of causality using modified Bradford Hill criteria adapted for environmental toxicology.",
+    "Measurement of biological plausibility via endocrine disruption assays and cellular toxicity metrics.",
+    "Statistical adjustment for major lifestyle and environmental confounders in epidemiological investigations."
   ],
   "source_policy": {
     "tiers": [
       {
         "tier": 1,
         "source_types": [
-          "peer-reviewed conference paper",
-          "peer-reviewed journal article",
-          "archival preprint from established repository"
+          "peer-reviewed primary research",
+          "systematic reviews",
+          "meta-analyses"
         ],
         "role": "evidence"
       },
       {
         "tier": 2,
         "source_types": [
-          "official technical report",
-          "benchmarking suite documentation"
+          "official toxicological reports",
+          "governmental health agency evaluations"
         ],
         "role": "evidence"
       },
       {
         "tier": 3,
         "source_types": [
-          "industry research blog",
-          "technical documentation"
+          "scientific news",
+          "expert commentary",
+          "industry white papers"
         ],
         "role": "discovery"
       }
     ],
     "evidence_eligible_source_types": [
-      "peer-reviewed conference paper",
-      "peer-reviewed journal article",
-      "archival preprint from established repository",
-      "official technical report",
-      "benchmarking suite documentation"
+      "peer-reviewed primary research",
+      "systematic reviews",
+      "meta-analyses",
+      "official toxicological reports",
+      "governmental health agency evaluations"
     ],
     "discovery_only_source_types": [
-      "industry research blog",
-      "technical documentation"
+      "scientific news",
+      "expert commentary",
+      "industry white papers"
     ]
   },
   "global_source_requirements": {
-    "minimum_quantitative_sources": 6,
-    "minimum_peer_reviewed_sources": 6,
+    "minimum_quantitative_sources": 10,
+    "minimum_total_sources": 15,
     "minimum_counter_evidence_sources": 3,
-    "minimum_primary_sources": 8,
-    "minimum_total_sources": 10
+    "minimum_peer_reviewed_sources": 10,
+    "minimum_primary_sources": 8
   },
   "source_diversity_requirements": [
-    "authors",
+    "geographic regions",
     "research groups",
-    "benchmarks",
-    "model architectures"
+    "study populations",
+    "analytical detection methodologies"
   ],
   "questions": [
     {
       "id": "Q1",
-      "type": "causes",
+      "type": "background",
       "priority": "high",
-      "question": "What retrieval configuration parameters (such as top-k, chunk size, and re-ranking) correlate with reduced hallucination rates in RAG systems?",
+      "question": "What are the primary routes of human exposure to microplastics and their presence in reproductive tissues?",
       "evidence_needed": [
-        "retrieval configuration",
-        "hallucination rate",
-        "benchmark",
-        "metric"
+        "human tissue detection studies",
+        "exposure pathways",
+        "concentration metrics",
+        "polymer types"
       ],
       "search_strategy": {
         "primary_queries": [
-          "RAG hallucination reduction retrieval parameters top-k chunk size",
-          "impact of retrieval quality on LLM hallucinations"
+          "microplastics human reproductive tissue detection placenta semen",
+          "human exposure pathways microplastics ingestion inhalation"
         ],
         "secondary_queries": [
-          "reranking effects on generation faithfulness RAG",
-          "retrieval chunking strategies hallucination benchmark"
+          "nanoplastics accumulation human organs",
+          "analytical methods microplastics biological samples"
         ],
         "counter_evidence_queries": [
-          "retrieval noise increases hallucination RAG",
-          "when RAG fails to reduce hallucinations retrieval limitations"
+          "contamination issues microplastics human tissue studies false positives",
+          "lack of detectable microplastics in human reproductive samples"
         ]
       },
       "preferred_source_types": [
-        "peer-reviewed conference paper",
-        "archival preprint from established repository"
+        "peer-reviewed primary research",
+        "systematic reviews"
       ],
       "source_requirements": {
-        "minimum_quantitative_sources": 2,
-        "minimum_counter_evidence_sources": 1,
-        "minimum_primary_sources": 2,
-        "minimum_sources": 3
+        "minimum_sources": 4,
+        "minimum_primary_sources": 3,
+        "minimum_quantitative_sources": 3,
+        "minimum_counter_evidence_sources": 1
       },
       "requires_quantitative_evidence": true,
       "quantitative_fields": [
-        "model",
-        "dataset",
-        "task",
-        "metric",
-        "baseline_score",
-        "experimental_score"
+        "sample_size",
+        "concentration",
+        "polymer_type",
+        "detection_frequency",
+        "location_in_source"
       ],
       "experimental_context_fields": [
-        "model size",
-        "retriever",
-        "top-k",
-        "evaluation metric"
+        "population",
+        "analytical method",
+        "tissue type"
       ],
       "requires_counter_evidence": true,
       "boundary_conditions": [
-        "model scale",
-        "domain complexity",
-        "retriever embedding quality"
+        "analytical contamination control",
+        "geographical location",
+        "age and demographic profile"
       ],
       "depends_on": []
     },
     {
       "id": "Q2",
-      "type": "limitations",
+      "type": "effects",
       "priority": "high",
-      "question": "Under what specific data conditions or noise thresholds does RAG fail to mitigate hallucinations and instead increase unfaithful generations?",
+      "question": "What is the association between microplastic exposure and male/female reproductive biomarkers and fertility outcomes?",
       "evidence_needed": [
-        "noise level",
-        "distractor documents",
-        "hallucination rate",
-        "ablation evidence"
+        "study design",
+        "population size",
+        "fertility metrics",
+        "hormone levels",
+        "effect size",
+        "confidence interval"
       ],
       "search_strategy": {
         "primary_queries": [
-          "RAG failure modes noisy retrieval hallucination increase",
-          "robustness of retrieval augmented generation to irrelevant context"
+          "microplastics sperm quality concentration motility human",
+          "microplastic exposure female fertility ovarian reserve epidemiological study"
         ],
         "secondary_queries": [
-          "lost in the middle effect RAG hallucination",
-          "parametric memory versus retrieved context conflict LLM"
+          "endocrine disruption microplastics reproductive hormones",
+          "plasticizers phthalates bisphenols reproductive health human cohort"
         ],
         "counter_evidence_queries": [
-          "LLMs robust to noisy retrieval RAG hallucination",
-          "when noise does not harm RAG faithfulness"
+          "no association microplastics male fertility prospective study",
+          "confounding factors environmental pollutants reproductive health"
         ]
       },
       "preferred_source_types": [
-        "peer-reviewed conference paper",
-        "peer-reviewed journal article"
+        "peer-reviewed primary research",
+        "meta-analyses"
       ],
       "source_requirements": {
-        "minimum_quantitative_sources": 2,
-        "minimum_counter_evidence_sources": 1,
-        "minimum_primary_sources": 2,
-        "minimum_sources": 3
+        "minimum_sources": 5,
+        "minimum_primary_sources": 4,
+        "minimum_quantitative_sources": 4,
+        "minimum_counter_evidence_sources": 1
       },
       "requires_quantitative_evidence": true,
       "quantitative_fields": [
-        "model",
-        "dataset",
-        "metric",
-        "baseline_score",
-        "experimental_score",
-        "absolute_difference"
+        "sample_size",
+        "effect size",
+        "confidence interval",
+        "p-value",
+        "odds ratio",
+        "location_in_source"
       ],
       "experimental_context_fields": [
-        "model",
-        "dataset",
-        "retriever",
-        "experimental setup"
+        "population",
+        "sample size",
+        "duration",
+        "control",
+        "outcome measure"
       ],
       "requires_counter_evidence": true,
       "boundary_conditions": [
-        "ratio of relevant to irrelevant passages",
-        "model instruction-tuning quality"
+        "confounding chemical exposures",
+        "occupational versus environmental exposure",
+        "baseline health status"
       ],
       "depends_on": [
         "Q1"
@@ -191,56 +195,58 @@
     },
     {
       "id": "Q3",
-      "type": "comparison",
-      "priority": "medium",
-      "question": "How do parametric model size and pre-training data quality interact with retrieval augmentation in suppressing hallucinations?",
+      "type": "causes",
+      "priority": "high",
+      "question": "What toxicological mechanisms link microplastic exposure to reproductive cellular dysfunction and endocrine disruption?",
       "evidence_needed": [
-        "model size",
-        "pre-training corpus",
-        "hallucination rate",
-        "baseline"
+        "cellular mechanisms",
+        "oxidative stress markers",
+        "endocrine disruption assays",
+        "in vitro and in vivo animal models"
       ],
       "search_strategy": {
         "primary_queries": [
-          "model scale interaction with RAG hallucination reduction",
-          "parametric knowledge versus retrieval augmented generation accuracy"
+          "microplastics oxidative stress reproductive toxicity mechanism",
+          "endocrine disrupting chemicals leaching from microplastics in vitro"
         ],
         "secondary_queries": [
-          "smaller models RAG performance hallucination",
-          "scaling laws retrieval augmented generation factual accuracy"
+          "nanoplastics cellular uptake reproductive cells cytotoxicity",
+          "inflammatory response microplastics mammalian model"
         ],
         "counter_evidence_queries": [
-          "small models match large RAG models hallucination reduction",
-          "pretraining quality renders RAG redundant for hallucinations"
+          "inert behavior microplastics biological systems toxicity thresholds",
+          "lack of cellular toxicity at environmental concentrations microplastics"
         ]
       },
       "preferred_source_types": [
-        "peer-reviewed conference paper",
-        "official technical report"
+        "peer-reviewed primary research",
+        "toxicological reviews"
       ],
       "source_requirements": {
-        "minimum_quantitative_sources": 1,
-        "minimum_counter_evidence_sources": 1,
-        "minimum_primary_sources": 2,
-        "minimum_sources": 2
+        "minimum_sources": 4,
+        "minimum_primary_sources": 3,
+        "minimum_quantitative_sources": 2,
+        "minimum_counter_evidence_sources": 1
       },
       "requires_quantitative_evidence": true,
       "quantitative_fields": [
-        "model",
-        "compute",
-        "metric",
-        "baseline_score",
-        "experimental_score"
+        "dosage",
+        "exposure duration",
+        "cell viability percentage",
+        "reactive oxygen species levels",
+        "location_in_source"
       ],
       "experimental_context_fields": [
-        "model size",
-        "dataset",
-        "evaluation metric"
+        "dosage",
+        "duration",
+        "cell line or animal model",
+        "particle size and shape"
       ],
       "requires_counter_evidence": true,
       "boundary_conditions": [
-        "pre-training cutoff date",
-        "domain rarity"
+        "particle size threshold",
+        "polymer composition",
+        "adsorbed chemical load"
       ],
       "depends_on": [
         "Q1"
@@ -248,73 +254,79 @@
     },
     {
       "id": "Q4",
-      "type": "performance",
+      "type": "limitations",
       "priority": "medium",
-      "question": "What evaluation benchmarks and metrics are most reliable for measuring hallucination reduction specifically attributable to RAG mechanisms?",
+      "question": "What are the methodological limitations, gaps, and confounding factors in current research evaluating microplastics and human reproduction?",
       "evidence_needed": [
-        "benchmark",
-        "metric",
-        "evaluation setup",
-        "correlation data"
+        "methodological critiques",
+        "exposure measurement uncertainty",
+        "extrapolation from animal models to humans"
       ],
       "search_strategy": {
         "primary_queries": [
-          "benchmarks for RAG hallucination evaluation",
-          "metrics measuring faithfulness and hallucination in RAG"
+          "limitations microplastics human health research methodology",
+          "challenges measuring microplastics biological samples human studies"
         ],
         "secondary_queries": [
-          "HaluEval RGB benchmark RAG evaluation comparison",
-          "automated evaluation metrics for retrieval augmented generation"
+          "extrapolation animal toxicology human microplastic risk",
+          "methodological bias environmental health epidemiology plastics"
         ],
-        "counter_evidence_queries": []
+        "counter_evidence_queries": [
+          "robustness of current microplastic detection methods in humans",
+          "validation of animal models for human plastic exposure"
+        ]
       },
       "preferred_source_types": [
-        "peer-reviewed conference paper",
-        "benchmarking suite documentation"
+        "peer-reviewed reviews",
+        "methodological critiques"
       ],
       "source_requirements": {
-        "minimum_quantitative_sources": 0,
-        "minimum_counter_evidence_sources": 0,
+        "minimum_sources": 3,
         "minimum_primary_sources": 1,
-        "minimum_sources": 2
+        "minimum_quantitative_sources": 0,
+        "minimum_counter_evidence_sources": 1
       },
       "requires_quantitative_evidence": false,
       "quantitative_fields": [],
       "experimental_context_fields": [
-        "benchmark",
-        "evaluation metric"
+        "study design",
+        "analytical limitations"
       ],
-      "requires_counter_evidence": false,
+      "requires_counter_evidence": true,
       "boundary_conditions": [
-        "domain specificity of benchmarks",
-        "task type (QA vs summarization)"
+        "technological advancements in detection",
+        "standardization of reporting metrics"
       ],
-      "depends_on": []
+      "depends_on": [
+        "Q1",
+        "Q2",
+        "Q3"
+      ]
     }
   ],
   "evidence_sufficiency": {
-    "conflicting": "Comparable empirical studies report contradictory findings regarding the impact of retrieval noise or model scale on RAG hallucination rates.",
-    "high": "Multiple strong independent peer-reviewed sources agree on specific retrieval and model conditions governing hallucination reduction, supported by quantitative benchmarks.",
-    "medium": "Useful empirical evidence exists from preprints or technical reports, but coverage across diverse model architectures or benchmarks is limited.",
-    "insufficient": "Available evidence cannot justify conclusions regarding the precise conditions required for hallucination reduction.",
-    "low": "Evidence is sparse, indirect, or relies on anecdotal observations without rigorous controlled benchmarking."
+    "high": "Multiple independent prospective epidemiological and toxicological studies consistently demonstrate a dose-dependent correlation and clear biological mechanism linking microplastic exposure to reproductive dysfunction.",
+    "low": "Evidence relies entirely on high-dose animal models or isolated case reports with minimal human epidemiological validation.",
+    "conflicting": "Equally rigorous studies report contradictory findings regarding internal human tissue contamination levels and reproductive parameter correlations.",
+    "insufficient": "Available studies suffer from severe methodological flaws, contamination artifacts, or lack necessary quantitative biomarker data to form any valid conclusion.",
+    "medium": "Several cross-sectional studies and robust in vitro/in vivo models show clear biological plausibility and association, but longitudinal human evidence is limited."
   },
   "stopping_criteria": {
-    "require_minimum_primary_sources": true,
     "require_counter_evidence_when_applicable": true,
-    "require_all_high_priority_questions_covered": true,
-    "require_contradictions_investigated": true,
-    "require_major_claims_supported": true,
     "require_quantitative_evidence_when_applicable": true,
+    "require_all_high_priority_questions_covered": true,
+    "require_minimum_primary_sources": true,
+    "require_contradictions_investigated": true,
     "require_minimum_total_sources": true,
+    "require_major_claims_supported": true,
     "maximum_search_rounds": 3,
     "maximum_total_queries": 20
   },
   "claim_evidence_contract": {
-    "require_support_or_contradict_label": true,
+    "require_source_location": true,
     "distinguish_observation_interpretation_conclusion": true,
     "required": true,
-    "require_source_location": true
+    "require_support_or_contradict_label": true
   },
   "allowed_conclusion_statuses": [
     "supported",
@@ -324,13 +336,12 @@
     "insufficient_evidence"
   ],
   "phase_2_output_contract": {
-    "required_source_fields": [
-      "source_id",
-      "title",
-      "url",
-      "source_type",
-      "publication_date",
-      "evidence_eligible"
+    "required_question_fields": [
+      "id",
+      "status",
+      "claims",
+      "quantitative_evidence",
+      "limitations"
     ],
     "required_final_fields": [
       "unanswered_questions",
@@ -344,12 +355,13 @@
       "contradicting_source_ids",
       "confidence"
     ],
-    "required_question_fields": [
-      "id",
-      "status",
-      "claims",
-      "quantitative_evidence",
-      "limitations"
+    "required_source_fields": [
+      "source_id",
+      "title",
+      "url",
+      "source_type",
+      "publication_date",
+      "evidence_eligible"
     ]
   }
 }
