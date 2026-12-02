@@ -6,6 +6,7 @@ Generates a grounded, evidence-backed research summary from the retrieved
 sources and extracted findings using Gemini.
 """
 
+import re
 from typing import Any, Dict, List, Optional
 
 from .latency_profiler import measure_op, record_counter
@@ -109,14 +110,54 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
             })
 
     # 2. Quantitative directional / magnitude conflicts across distinct sources
+    def _extract_unit(qrec: Dict[str, Any]) -> str:
+        raw = str(qrec.get("unit") or "").strip().lower()
+        if raw:
+            return raw
+        m_str = str(qrec.get("metric") or "")
+        paren = re.findall(r"\(([^)]+)\)", m_str)
+        if paren:
+            return paren[-1].strip().lower()
+        if "%" in m_str:
+            return "%"
+        return ""
+
+    def _outcome_family(metric_family: str, explicit_outcome: str) -> str:
+        if explicit_outcome:
+            return explicit_outcome
+        mf = metric_family.lower()
+        if any(k in mf for k in ("accuracy", "exact match", "em", "f1", "bleu", "rouge", "pass@")):
+            return "quality_accuracy"
+        if any(k in mf for k in ("speedup", "throughput", "latency", "tokens/s", "qps")):
+            return "inference_performance"
+        if any(k in mf for k in ("memory", "vram", "cost", "flops")):
+            return "resource_cost"
+        return mf
+
+    def _extract_baseline_key(qrec: Dict[str, Any]) -> str:
+        b_name = str(qrec.get("baseline") or qrec.get("baseline_name") or "").strip().lower()
+        if b_name:
+            return b_name
+        b_score = qrec.get("baseline_score")
+        if b_score is not None and b_score != "":
+            return f"score:{b_score}"
+        return ""
+
     quant_entries = []
     for f in all_findings:
         f_sids = tuple(sorted(str(s).strip() for s in (f.get("source_ids") or []) if str(s or "").strip()))
+        f_cond = str(f.get("condition") or f.get("experimental_condition") or "").strip().lower()
+        f_task = str(f.get("task") or f.get("outcome") or "").strip().lower()
         for qrec in (f.get("quantitative_evidence") or []):
             metric = str(qrec.get("metric") or "").strip().lower()
             if not metric:
                 continue
             metric_family = metric.split("(")[0].strip()
+            unit = _extract_unit(qrec)
+            explicit_outcome = str(qrec.get("outcome") or qrec.get("task") or f_task).strip().lower()
+            outcome = _outcome_family(metric_family, explicit_outcome)
+            baseline_key = _extract_baseline_key(qrec)
+            condition = str(qrec.get("condition") or qrec.get("experimental_condition") or qrec.get("setting") or f_cond).strip().lower()
             ctx_key = (
                 str(qrec.get("model") or "").strip().lower(),
                 str(qrec.get("dataset") or "").strip().lower(),
@@ -133,6 +174,11 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
                 "finding": f,
                 "sids": f_sids,
                 "metric_family": metric_family,
+                "unit": unit,
+                "outcome": outcome,
+                "explicit_outcome": explicit_outcome,
+                "baseline_key": baseline_key,
+                "condition": condition,
                 "ctx_key": ctx_key,
                 "direction": direction,
                 "exp": exp,
@@ -147,10 +193,22 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
                 continue
             if a["metric_family"] != b["metric_family"]:
                 continue
-            # Require at least one matching context (model or dataset) when both are specified
-            if a["ctx_key"] != b["ctx_key"] and (any(a["ctx_key"]) and any(b["ctx_key"])):
-                continue
             if not any(a["ctx_key"]) and not any(b["ctx_key"]):
+                continue
+            # If both specify model or dataset, they must match
+            if a["ctx_key"][0] and b["ctx_key"][0] and a["ctx_key"][0] != b["ctx_key"][0]:
+                continue
+            if a["ctx_key"][1] and b["ctx_key"][1] and a["ctx_key"][1] != b["ctx_key"][1]:
+                continue
+
+            # Explicit mismatches in unit, outcome/task, baseline, or condition are NOT contradictions
+            if a["unit"] and b["unit"] and a["unit"] != b["unit"]:
+                continue
+            if a["explicit_outcome"] and b["explicit_outcome"] and a["explicit_outcome"] != b["explicit_outcome"]:
+                continue
+            if a["baseline_key"] and b["baseline_key"] and a["baseline_key"] != b["baseline_key"]:
+                continue
+            if a["condition"] and b["condition"] and a["condition"] != b["condition"]:
                 continue
 
             opposing_dir = (
@@ -170,6 +228,18 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
             if not (opposing_dir or large_div):
                 continue
 
+            missing_ctx_fields = []
+            if a["ctx_key"] != b["ctx_key"]:
+                missing_ctx_fields.append("model/dataset")
+            if bool(a["unit"]) != bool(b["unit"]):
+                missing_ctx_fields.append("unit")
+            if bool(a["baseline_key"]) != bool(b["baseline_key"]):
+                missing_ctx_fields.append("baseline")
+            if bool(a["condition"]) != bool(b["condition"]):
+                missing_ctx_fields.append("condition")
+            if bool(a["explicit_outcome"]) != bool(b["explicit_outcome"]):
+                missing_ctx_fields.append("outcome")
+
             pair_key = (
                 a["metric_family"],
                 a["ctx_key"],
@@ -182,10 +252,11 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
             pos_entry, neg_entry = (a, b) if (a["direction"] or 0) >= (b["direction"] or 0) else (b, a)
             ctx_label = " / ".join(p for p in a["ctx_key"] if p) or "shared benchmark"
             reason = "opposing effect directions" if opposing_dir else "divergent quantitative magnitudes (>=25%)"
+            is_unresolved = len(missing_ctx_fields) > 0
             contradictions.append({
                 "question_id": f"{pos_entry['finding'].get('question_id', 'Q')} vs {neg_entry['finding'].get('question_id', 'Q')}",
-                "contradiction_type": "quantitative_conflict",
-                "severity": "high" if opposing_dir else "moderate",
+                "contradiction_type": "unresolved_tension" if is_unresolved else "quantitative_conflict",
+                "severity": "low" if is_unresolved else ("high" if opposing_dir else "moderate"),
                 "support_source_ids": list(pos_entry["sids"]),
                 "counter_source_ids": list(neg_entry["sids"]),
                 "support_claims": [_format_claim_with_sources(pos_entry["finding"])],
@@ -193,55 +264,117 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
                 "dimensions": {
                     "metric": a["metric_family"],
                     "context": ctx_label,
+                    "missing_context": missing_ctx_fields,
                 },
                 "description": (
-                    f"Quantitative conflict on '{a['metric_family']}' ({ctx_label}) "
-                    f"between {', '.join(pos_entry['sids'])} and {', '.join(neg_entry['sids'])}: {reason}."
+                    f"{'Unresolved tension (missing ' + ', '.join(missing_ctx_fields) + ')' if is_unresolved else 'Quantitative conflict'} "
+                    f"on '{a['metric_family']}' ({ctx_label}) between {', '.join(pos_entry['sids'])} and {', '.join(neg_entry['sids'])}: {reason}."
                 ),
             })
 
-    # 3. Cross-question stance conflicts sharing same model or dataset
+    # 3. Cross-question stance conflicts sharing same model/dataset AND aligned outcome/conditions
     if len(findings_by_qid) > 1:
         all_supports = [f for f in all_findings if f.get("stance") == "support"]
         all_counters = [f for f in all_findings if f.get("stance") == "counter"]
         seen_cross = set()
-        for s in all_supports:
-            s_dims = {
+
+        def _finding_context(f_item: Dict[str, Any]) -> Dict[str, Any]:
+            q_list = f_item.get("quantitative_evidence") or []
+            entities = {
                 str(q.get(k)).strip().lower()
-                for q in (s.get("quantitative_evidence") or [])
+                for q in q_list
                 for k in ("model", "dataset")
                 if q.get(k)
             }
-            if not s_dims:
+            outcomes = set()
+            explicit_outcomes = set()
+            units = set()
+            baselines = set()
+            conditions = set()
+            if f_item.get("condition") or f_item.get("experimental_condition"):
+                conditions.add(str(f_item.get("condition") or f_item.get("experimental_condition")).strip().lower())
+            if f_item.get("task") or f_item.get("outcome"):
+                eo = str(f_item.get("task") or f_item.get("outcome")).strip().lower()
+                explicit_outcomes.add(eo)
+                outcomes.add(eo)
+            for q in q_list:
+                mf = str(q.get("metric") or "").strip().lower().split("(")[0].strip()
+                eo = str(q.get("outcome") or q.get("task") or "").strip().lower()
+                if eo:
+                    explicit_outcomes.add(eo)
+                if mf or eo:
+                    outcomes.add(_outcome_family(mf, eo))
+                u = _extract_unit(q)
+                if u:
+                    units.add(u)
+                bk = _extract_baseline_key(q)
+                if bk:
+                    baselines.add(bk)
+                cond = str(q.get("condition") or q.get("experimental_condition") or q.get("setting") or "").strip().lower()
+                if cond:
+                    conditions.add(cond)
+            return {
+                "entities": entities,
+                "outcomes": outcomes,
+                "explicit_outcomes": explicit_outcomes,
+                "units": units,
+                "baselines": baselines,
+                "conditions": conditions,
+            }
+
+        for s in all_supports:
+            s_ctx = _finding_context(s)
+            if not s_ctx["entities"]:
                 continue
             for c in all_counters:
                 if s.get("question_id") == c.get("question_id"):
                     continue
-                c_dims = {
-                    str(q.get(k)).strip().lower()
-                    for q in (c.get("quantitative_evidence") or [])
-                    for k in ("model", "dataset")
-                    if q.get(k)
-                }
-                overlap = s_dims & c_dims
+                c_ctx = _finding_context(c)
+                overlap = s_ctx["entities"] & c_ctx["entities"]
                 if not overlap:
                     continue
+
+                # Require aligned outcomes when outcomes are present
+                if s_ctx["outcomes"] and c_ctx["outcomes"] and not (s_ctx["outcomes"] & c_ctx["outcomes"]):
+                    continue
+                if s_ctx["explicit_outcomes"] and c_ctx["explicit_outcomes"] and not (s_ctx["explicit_outcomes"] & c_ctx["explicit_outcomes"]):
+                    continue
+                # Conflicting units, baselines, or conditions are not like-for-like contradictions
+                if s_ctx["units"] and c_ctx["units"] and not (s_ctx["units"] & c_ctx["units"]):
+                    continue
+                if s_ctx["baselines"] and c_ctx["baselines"] and not (s_ctx["baselines"] & c_ctx["baselines"]):
+                    continue
+                if s_ctx["conditions"] and c_ctx["conditions"] and not (s_ctx["conditions"] & c_ctx["conditions"]):
+                    continue
+
+                missing_cross = []
+                if not (s_ctx["outcomes"] and c_ctx["outcomes"]):
+                    missing_cross.append("outcome")
+                if bool(s_ctx["conditions"]) != bool(c_ctx["conditions"]):
+                    missing_cross.append("condition")
+                if bool(s_ctx["baselines"]) != bool(c_ctx["baselines"]):
+                    missing_cross.append("baseline")
+
                 cross_key = (s.get("question_id"), c.get("question_id"), tuple(sorted(overlap)))
                 if cross_key in seen_cross:
                     continue
                 seen_cross.add(cross_key)
+                is_unresolved = len(missing_cross) > 0
                 contradictions.append({
                     "question_id": f"{s.get('question_id', 'Q')} vs {c.get('question_id', 'Q')}",
-                    "contradiction_type": "cross_question_conflict",
-                    "severity": "moderate",
+                    "contradiction_type": "unresolved_tension" if is_unresolved else "cross_question_conflict",
+                    "severity": "low" if is_unresolved else "moderate",
                     "support_source_ids": _collect_finding_sids([s]),
                     "counter_source_ids": _collect_finding_sids([c]),
                     "support_claims": [_format_claim_with_sources(s)],
                     "counter_claims": [_format_claim_with_sources(c)],
-                    "dimensions": {"shared_entities": sorted(overlap)},
+                    "dimensions": {
+                        "shared_entities": sorted(overlap),
+                        "missing_context": missing_cross,
+                    },
                     "description": (
-                        f"Cross-question tension between {s.get('question_id')} (support) and "
-                        f"{c.get('question_id')} (counter) on {', '.join(sorted(overlap))}."
+                        f"{'Unresolved cross-question tension' if is_unresolved else 'Cross-question tension'} "
+                        f"between {s.get('question_id')} (support) and {c.get('question_id')} (counter) on {', '.join(sorted(overlap))}."
                     ),
                 })
 

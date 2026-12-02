@@ -48,9 +48,14 @@ def install_network_guard():
     urllib.request.urlopen = _blocked_urlopen
 
 
-def run_demo(verbose: bool = False, auto_open: bool = False, ui: Optional[ARAConsole] = None) -> None:
+def run_demo(
+    verbose: bool = False,
+    auto_open: bool = False,
+    ui: Optional[ARAConsole] = None,
+    output_dir: Optional[str] = None,
+) -> str:
     """
-    Runs the complete ARA offline demo simulation.
+    Runs the complete ARA offline demo simulation and returns the output directory path.
     """
     install_network_guard()
 
@@ -123,20 +128,26 @@ def run_demo(verbose: bool = False, auto_open: bool = False, ui: Optional[ARACon
     time.sleep(0.35)
 
     # 13. Save Research Artifacts (Including Primary HTML Report)
-    os.makedirs("data", exist_ok=True)
-    with open("data/research_plan.json", "w", encoding="utf-8") as f:
+    target_dir = output_dir or os.path.join("data", "runs", time.strftime("demo_%Y%m%d_%H%M%S"))
+    os.makedirs(target_dir, exist_ok=True)
+    plan_path = os.path.join(target_dir, "research_plan.json")
+    evidence_path = os.path.join(target_dir, "research_evidence.json")
+    report_json_path = os.path.join(target_dir, "research_report.json")
+    report_md_path = os.path.join(target_dir, "research_report.md")
+    html_path = os.path.join(target_dir, "research_report.html")
+
+    with open(plan_path, "w", encoding="utf-8") as f:
         json.dump(DEMO_PLAN, f, indent=2, ensure_ascii=False)
 
-    with open("data/research_evidence.json", "w", encoding="utf-8") as f:
+    with open(evidence_path, "w", encoding="utf-8") as f:
         json.dump(DEMO_EVIDENCE_ARTIFACT, f, indent=2, ensure_ascii=False)
 
-    with open("data/research_report.json", "w", encoding="utf-8") as f:
+    with open(report_json_path, "w", encoding="utf-8") as f:
         json.dump(DEMO_REPORT_ARTIFACT, f, indent=2, ensure_ascii=False)
 
-    with open("data/research_report.md", "w", encoding="utf-8") as f:
+    with open(report_md_path, "w", encoding="utf-8") as f:
         f.write(DEMO_REPORT_ARTIFACT["report_markdown"])
 
-    html_path = "data/research_report.html"
     render_html_report(
         report_artifact=DEMO_REPORT_ARTIFACT,
         evidence_artifact=DEMO_EVIDENCE_ARTIFACT,
@@ -150,9 +161,9 @@ def run_demo(verbose: bool = False, auto_open: bool = False, ui: Optional[ARACon
         report_artifact=DEMO_REPORT_ARTIFACT,
         evidence_artifact=DEMO_EVIDENCE_ARTIFACT,
         sufficiency_results=DEMO_ROUND2_SUFFICIENCY,
-        plan_path="data/research_plan.json",
-        evidence_path="data/research_evidence.json",
-        report_path="data/research_report.md",
+        plan_path=plan_path,
+        evidence_path=evidence_path,
+        report_path=report_md_path,
         html_path=html_path,
         log_path="evaluation_logs/demo_run_offline.txt"
     )
@@ -172,3 +183,4 @@ def run_demo(verbose: bool = False, auto_open: bool = False, ui: Optional[ARACon
                 ui.console.print(f"[dim green]Opened {html_path} in default browser.[/]\n")
         except (KeyboardInterrupt, EOFError):
             ui.console.print()
+    return target_dir

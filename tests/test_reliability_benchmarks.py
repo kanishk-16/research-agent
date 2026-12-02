@@ -17,6 +17,7 @@ from synthesizer.calibrated_synthesizer import CalibratedSynthesizer
 from verifier.claim_verifier import ClaimVerifier
 from verifier.reliability_benchmark import (
     evaluate_contradiction_benchmark,
+    evaluate_grounding_benchmark,
     measure_html_quant_duplication,
     measure_source_linkage,
     run_standard_benchmark_suite,
@@ -187,6 +188,14 @@ def test_contradiction_benchmark_f1():
     assert metrics["precision"] >= 0.90
     assert metrics["recall"] >= 0.90
     assert metrics["f1"] >= 0.90
+    assert metrics["tn"] >= 4  # Includes labeled hard negatives
+
+
+def test_labeled_grounding_benchmark_precision_and_recall():
+    metrics = evaluate_grounding_benchmark()
+    assert metrics["precision"] == 1.0
+    assert metrics["recall"] == 1.0
+    assert metrics["tn"] == 4
 
 
 def test_standard_reliability_benchmark_suite():
@@ -197,4 +206,6 @@ def test_standard_reliability_benchmark_suite():
     assert results["source_linkage"]["html_quant_all_cited"] is True
     assert results["contradiction_detection"]["f1"] >= 0.90
     assert results["grounding_audit"]["verification_precision"] == 1.0
+    assert results["labeled_grounding"]["precision"] == 1.0
+    assert results["labeled_grounding"]["recall"] == 1.0
     assert results["overall_score"] >= 0.95

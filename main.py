@@ -1457,19 +1457,47 @@ def save_research_plan(
 # MAIN
 # ==========================================================
 
+def _parse_cli_args(argv):
+    """Parse --demo, --verbose/-v, --output-dir, and remaining topic args."""
+    is_demo = False
+    is_verbose = False
+    output_dir = None
+    remaining = []
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--demo":
+            is_demo = True
+        elif arg in ("--verbose", "-v"):
+            is_verbose = True
+        elif arg.startswith("--output-dir="):
+            output_dir = arg.split("=", 1)[1].strip() or None
+        elif arg == "--output-dir" and i + 1 < len(argv):
+            output_dir = argv[i + 1].strip() or None
+            i += 1
+        else:
+            remaining.append(arg)
+        i += 1
+    return is_demo, is_verbose, output_dir, remaining
+
+
 def main():
 
+    global PLAN_OUTPUT_FILE, EVIDENCE_OUTPUT_FILE
     ui = None
     try:
-        # Check demo and verbose mode
-        is_demo = "--demo" in sys.argv
-        is_verbose = ("--verbose" in sys.argv or "-v" in sys.argv)
-        cli_args = [arg for arg in sys.argv[1:] if arg not in ("--verbose", "-v", "--demo")]
+        # Check demo, verbose, and --output-dir
+        is_demo, is_verbose, output_dir, cli_args = _parse_cli_args(sys.argv[1:])
 
         if is_demo:
             from demo import run_demo
-            run_demo(verbose=is_verbose)
+            run_demo(verbose=is_verbose, output_dir=output_dir)
             return
+
+        run_out_dir = output_dir or os.path.join("data", "runs", time.strftime("run_%Y%m%d_%H%M%S"))
+        os.makedirs(run_out_dir, exist_ok=True)
+        PLAN_OUTPUT_FILE = os.path.join(run_out_dir, "research_plan.json")
+        EVIDENCE_OUTPUT_FILE = os.path.join(run_out_dir, "research_evidence.json")
 
         from cli.console import ARAConsole
         from search_agent.source_providers import set_provider_event_hook
@@ -1611,7 +1639,9 @@ def main():
                     ui.stop_spinner()
                     print(f"\n{payload['summary']}\n")
 
-            html_report_path = "data/research_report.html"
+            html_report_path = os.path.join(run_out_dir, "research_report.html")
+            md_report_path = os.path.join(run_out_dir, "research_report.md")
+            json_report_path = os.path.join(run_out_dir, "research_report.json")
             orchestrator = ResearchOrchestrator(
                 gemini_client=gemini_client,
                 tavily_client=tavily_client,
@@ -1627,6 +1657,8 @@ def main():
                 evidence_output_path=EVIDENCE_OUTPUT_FILE,
                 synthesize_report=True,
                 html_report_path=html_report_path,
+                md_report_path=md_report_path,
+                json_report_path=json_report_path,
                 verbose_diagnostics=True,
             )
             evidence_artifact = pipeline_result["evidence_artifact"]
@@ -1647,7 +1679,7 @@ def main():
                 sufficiency_results=sufficiency_results,
                 plan_path=PLAN_OUTPUT_FILE,
                 evidence_path=EVIDENCE_OUTPUT_FILE,
-                report_path="data/research_report.md",
+                report_path=md_report_path,
                 html_path=html_report_path,
                 log_path=log_file_path,
             )
@@ -1698,15 +1730,14 @@ def main():
 
 if __name__ == "__main__":
     is_login = ("login" in sys.argv[1:] or "--login" in sys.argv[1:])
-    is_demo = "--demo" in sys.argv
-    is_verbose = ("--verbose" in sys.argv or "-v" in sys.argv)
+    is_demo, is_verbose, output_dir, _ = _parse_cli_args(sys.argv[1:])
     if is_login:
         from search_agent.auth_manager import run_cli_login_handshake
         creds = run_cli_login_handshake(open_browser=True)
         print(f"Authenticated CLI session for {creds['email']} (org: {creds['org_id']}).")
     elif is_demo:
         from demo import run_demo
-        run_demo(verbose=is_verbose)
+        run_demo(verbose=is_verbose, output_dir=output_dir)
     else:
         from search_agent.tee_logger import TeeLogger
         with TeeLogger(verbose=is_verbose):

@@ -160,11 +160,28 @@ class CalibratedSynthesizer:
                 contradictions, gaps, confidence_score, tier, breakdown
             )
 
+        structured_claims: List[Dict[str, Any]] = []
+        for q_idx, q in enumerate(questions, start=1):
+            qid = q.get("question_id") or f"Q{q_idx}"
+            for f_idx, f in enumerate(q.get("findings", []) or [], start=1):
+                fid = f.get("finding_id") or f"{qid}-F{f_idx}"
+                sids = list(f.get("source_ids") or ([f["source_id"]] if f.get("source_id") else []))
+                structured_claims.append({
+                    "finding_id": fid,
+                    "question_id": qid,
+                    "claim": f.get("claim", ""),
+                    "stance": f.get("stance", "context"),
+                    "source_ids": sids,
+                    "evidence": list(f.get("evidence") or []),
+                    "quantitative_evidence": list(f.get("quantitative_evidence") or []),
+                })
+
         report_artifact = {
             "schema_version": "1.0",
             "phase": "phase_3_synthesizer",
             "topic": topic,
             "epistemic_calibration": breakdown,
+            "structured_claims": structured_claims,
             "report_markdown": report_markdown,
             "evidence_reference": "data/research_evidence.json",
             "plan_reference": "data/research_plan.json"

@@ -61,7 +61,7 @@ from search_agent.evidence_output import build_research_evidence_output
 class TestPlanQualityValidation(unittest.TestCase):
 
     def setUp(self):
-        with open("data/research_plan.json", "r", encoding="utf-8") as f:
+        with open("examples/research_plan.json", "r", encoding="utf-8") as f:
             self.valid_plan = json.load(f)
 
     def test_valid_plan_passes(self):

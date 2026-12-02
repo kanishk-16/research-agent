@@ -320,7 +320,7 @@ class TestOfflineDemoRunner(unittest.TestCase):
                 buf_ui.console = Console(file=io.StringIO(), markup=True)
                 buf_ui.progress.console = buf_ui.console
 
-                run_demo(verbose=False, auto_open=False, ui=buf_ui)
+                run_demo(verbose=False, auto_open=False, ui=buf_ui, output_dir="data")
 
                 # Verify all artifacts were produced
                 self.assertTrue(os.path.exists("data/research_report.html"))
@@ -328,6 +328,11 @@ class TestOfflineDemoRunner(unittest.TestCase):
                 self.assertTrue(os.path.exists("data/research_report.json"))
                 self.assertTrue(os.path.exists("data/research_evidence.json"))
                 self.assertTrue(os.path.exists("data/research_plan.json"))
+
+                # Verify default per-run output directory creates an isolated run folder
+                default_out = run_demo(verbose=False, auto_open=False, ui=buf_ui)
+                self.assertTrue(default_out.startswith(os.path.join("data", "runs")))
+                self.assertTrue(os.path.exists(os.path.join(default_out, "research_report.html")))
 
                 # Verify HTML report contains DEMO banner
                 with open("data/research_report.html", "r", encoding="utf-8") as f:

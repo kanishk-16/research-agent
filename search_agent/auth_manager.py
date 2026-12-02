@@ -28,7 +28,12 @@ class BYOKEncryptor:
     """
 
     def __init__(self, master_secret: Optional[str] = None):
-        raw_secret = (master_secret or os.getenv("ARA_MASTER_KEY") or "ara-default-local-master-key-change-in-prod").encode("utf-8")
+        resolved = master_secret or os.getenv("ARA_MASTER_KEY")
+        if not resolved:
+            raise RuntimeError(
+                "ARA_MASTER_KEY environment variable or explicit master_secret must be configured."
+            )
+        raw_secret = resolved.encode("utf-8")
         self._key_32 = hashlib.sha256(raw_secret).digest()
         self._fernet_key = base64.urlsafe_b64encode(self._key_32)
         self._fernet = None
@@ -91,7 +96,12 @@ class JWTAuthManager:
     """
 
     def __init__(self, secret_key: Optional[str] = None, ttl_seconds: int = 86400 * 7):
-        self.secret_key = (secret_key or os.getenv("ARA_JWT_SECRET") or "ara-jwt-secret-key").encode("utf-8")
+        resolved = secret_key or os.getenv("ARA_JWT_SECRET")
+        if not resolved:
+            raise RuntimeError(
+                "ARA_JWT_SECRET environment variable or explicit secret_key must be configured."
+            )
+        self.secret_key = resolved.encode("utf-8")
         self.ttl_seconds = ttl_seconds
 
     @staticmethod
@@ -260,6 +270,7 @@ def run_cli_login_handshake(
     email: str = "cli-user@ara.local",
     credentials_path: Optional[str] = None,
     open_browser: bool = False,
+    secret_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Execute `ara login` CLI OAuth handshake for local terminal users and store
@@ -270,7 +281,7 @@ def run_cli_login_handshake(
 
     user_id = f"usr_{hashlib.sha256(email.lower().encode('utf-8')).hexdigest()[:12]}"
     org_id = f"org_{hashlib.sha256(email.lower().encode('utf-8')).hexdigest()[:10]}"
-    jwt_mgr = JWTAuthManager()
+    jwt_mgr = JWTAuthManager(secret_key=secret_key)
     token = jwt_mgr.create_jwt_token(user_id=user_id, email=email, org_id=org_id, tier="pro")
 
     auth_url = f"https://auth.ara-research.local/oauth/authorize?client_id=ara-cli&user={email}"

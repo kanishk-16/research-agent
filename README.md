@@ -114,8 +114,8 @@ Unlike conventional search-and-summarize RAG pipelines that produce shallow over
 ### 2. Installation
 
 ```bash
-git clone https://github.com/kanishk-16/research-agent.git
-cd research-agent
+git clone https://github.com/thakuryash060/Autonomous-Research-Report-Agent.git
+cd Autonomous-Research-Report-Agent
 
 # Create and activate virtual environment
 python -m venv .venv
@@ -140,6 +140,10 @@ GEMINI_API_KEY=your_gemini_api_key
 
 # Required for web search & academic discovery
 TAVILY_API_KEY=your_tavily_api_key
+
+# Required for FastAPI hosted jobs, JWT auth, and BYOK encryption
+ARA_MASTER_KEY=replace_with_a_strong_random_master_key
+ARA_JWT_SECRET=replace_with_a_strong_random_jwt_secret
 
 # Optional: Semantic Scholar API Key (elevates rate limits)
 SEMANTIC_SCHOLAR_API_KEY=your_s2_api_key
@@ -194,9 +198,18 @@ python main.py --demo
 ```
 
 The demo mode:
-1. Simulates realistic planning, discovery, evidence extraction, and synthesis.
-2. Emits full artifacts to `data/`.
-3. Automatically opens `data/research_report.html` in your default web browser upon completion.
+1. Simulates realistic planning, discovery, evidence extraction, and synthesis offline (zero external network calls).
+2. Emits full artifacts to a per-run directory (`data/runs/demo_<timestamp>/` by default, or pass `--output-dir <path>`), keeping `git status` clean.
+3. Automatically opens `research_report.html` in your default web browser when run interactively.
+
+### Custom Output Directory (`--output-dir`)
+
+Both live and `--demo` runs default to a fresh per-run directory under `data/runs/`. You can override this with `--output-dir`:
+
+```bash
+python main.py --demo --output-dir ./my_run_output
+python main.py "Your research topic" --output-dir ./my_run_output
+```
 
 ### Verbose Mode (`--verbose`)
 
@@ -208,15 +221,23 @@ python main.py --verbose
 
 ### CLI OAuth Login Handshake (`login` / `--login`)
 
-Authenticate a local terminal session and persist signed JWT credentials to `~/.ara/credentials.json`:
+Authenticate a local terminal session and persist signed JWT credentials to `~/.ara/credentials.json` (requires `ARA_JWT_SECRET` in `.env`):
 
 ```bash
 python main.py login
 ```
 
-### Containerized Production Stack (Docker Compose)
+### Local Preview Web UI (Flask)
 
-Launch the full production stack (`api`, `worker`, `redis`, and `postgres` with `pgvector`):
+Launch the lightweight local preview UI on `http://localhost:5000` (single-process, in-memory session state):
+
+```bash
+python -m ui.server
+```
+
+### Containerized Hosted Stack (Docker Compose)
+
+Launch the hosted FastAPI + Redis + durable worker stack (`api` on port `8000`, `worker` consuming jobs via `search_agent.worker`, and `redis`):
 
 ```bash
 docker compose up --build -d
@@ -226,15 +247,15 @@ docker compose up --build -d
 
 ## 📄 Research Artifacts
 
-Every research run produces five synchronized artifacts in `data/`:
+Every research run produces five synchronized artifacts in its per-run output directory (`data/runs/<run_id>/`, or `--output-dir`). Checked-in sample outputs are available under [`examples/`](examples/):
 
-| Artifact | Format | Description |
+| Sample Artifact | Format | Description |
 |---|---|---|
-| [`data/research_report.html`](file:///d:/research-agent/data/research_report.html) | HTML5 | **Primary human artifact**. Rendered via Jinja2 (`templates/report.html.jinja2`) with deterministic numerical citations `[1]`, canonical DOI/arXiv links, quantitative finding tables, and counter-evidence callouts. |
-| [`data/research_report.md`](file:///d:/research-agent/data/research_report.md) | Markdown | Portable markdown synthesis report with bibliography. |
-| [`data/research_report.json`](file:///d:/research-agent/data/research_report.json) | JSON | Machine-readable report graph with metadata, executive summary, and claim-evidence mappings. |
-| [`data/research_evidence.json`](file:///d:/research-agent/data/research_evidence.json) | JSON | Granular evidence repository with verbatim quotes, confidence scores, and methodology ratings. |
-| [`data/research_plan.json`](file:///d:/research-agent/data/research_plan.json) | JSON | Decomposed research plan, competing hypotheses, falsification criteria, and sufficiency quotas. |
+| `research_report.html` (generated per run) | HTML5 | **Primary human artifact**. Rendered via Jinja2 (`templates/report.html.jinja2`) with deterministic numerical citations `[1]`, canonical DOI/arXiv links, quantitative finding tables, and counter-evidence callouts. |
+| [`examples/research_report.md`](examples/research_report.md) | Markdown | Portable markdown synthesis report with bibliography. |
+| [`examples/research_report.json`](examples/research_report.json) | JSON | Machine-readable report graph with metadata, executive summary, structured claims, and verification audit. |
+| [`examples/research_evidence.json`](examples/research_evidence.json) | JSON | Granular evidence repository with verbatim quotes, confidence scores, and methodology ratings. |
+| [`examples/research_plan.json`](examples/research_plan.json) | JSON | Decomposed research plan, competing hypotheses, falsification criteria, and sufficiency quotas. |
 
 ---
 

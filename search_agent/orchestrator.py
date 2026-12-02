@@ -5,6 +5,7 @@ Unified ResearchOrchestrator service class eliminating duplicated Phase 2 and Ph
 pipeline execution logic between CLI (`main.py`) and Web UI (`ui/server.py`).
 """
 
+import os
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .content_retriever import retrieve_selected_sources
@@ -259,6 +260,8 @@ class ResearchOrchestrator:
         evidence_output_path: Optional[str] = "data/research_evidence.json",
         synthesize_report: bool = True,
         html_report_path: Optional[str] = "data/research_report.html",
+        md_report_path: Optional[str] = None,
+        json_report_path: Optional[str] = None,
         verbose_diagnostics: bool = False,
         checkpoint_manager: Optional[Any] = None,
         run_id: Optional[str] = None,
@@ -400,6 +403,33 @@ class ResearchOrchestrator:
                     research_plan,
                     evidence_artifact,
                 )
+
+                # Final claim-to-source verification before writing Markdown, JSON, or HTML
+                from verifier.claim_verifier import ClaimVerifier
+                sources_by_id = {}
+                for src in (
+                    list(evidence_artifact.get("sources") or [])
+                    + list(research_pkg)
+                    + list(selection_bundle.get("unique_selected_sources", []) or [])
+                ):
+                    if isinstance(src, dict) and src.get("source_id"):
+                        sid = str(src["source_id"]).strip()
+                        existing = sources_by_id.get(sid, {})
+                        merged = dict(existing)
+                        merged.update(src)
+                        if not merged.get("retrieved_content") and existing.get("retrieved_content"):
+                            merged["retrieved_content"] = existing["retrieved_content"]
+                        if not merged.get("content") and existing.get("content"):
+                            merged["content"] = existing["content"]
+                        sources_by_id[sid] = merged
+                verifier = ClaimVerifier(strict_mode=True)
+                report_artifact, report_verification = verifier.verify_published_report(
+                    report_artifact,
+                    sources_by_id=sources_by_id,
+                    evidence_artifact=evidence_artifact,
+                )
+                evidence_artifact["report_verification"] = report_verification
+
                 summary = _derive_executive_summary(
                     report_artifact.get("report_markdown", ""),
                     topic,
@@ -423,7 +453,14 @@ class ResearchOrchestrator:
                     except Exception:
                         pass
 
-                save_research_report(report_artifact)
+                out_dir = os.path.dirname(evidence_output_path) if evidence_output_path else "data"
+                resolved_md_path = md_report_path or (os.path.join(out_dir, "research_report.md") if out_dir else "research_report.md")
+                resolved_json_path = json_report_path or (os.path.join(out_dir, "research_report.json") if out_dir else "research_report.json")
+                save_research_report(
+                    report_artifact,
+                    md_path=resolved_md_path,
+                    json_path=resolved_json_path,
+                )
                 if html_report_path:
                     with measure_stage("html_report_generation"):
                         render_html_report(

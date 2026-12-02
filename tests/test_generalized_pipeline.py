@@ -799,11 +799,17 @@ class TestSection7And8AuthStreamingAndDeployment(unittest.TestCase):
         # 4. CLI OAuth login handshake
         with tempfile.TemporaryDirectory() as tmp_dir:
             cred_file = os.path.join(tmp_dir, "credentials.json")
-            creds = run_cli_login_handshake(email="dev@ara.local", credentials_path=cred_file, open_browser=False)
+            creds = run_cli_login_handshake(
+                email="dev@ara.local",
+                credentials_path=cred_file,
+                open_browser=False,
+                secret_key="unit-test-jwt-secret",
+            )
             self.assertTrue(os.path.exists(cred_file))
             self.assertIn("access_token", creds)
 
     def test_background_task_queue_sse_streaming_and_fastapi_app(self):
+        from search_agent.auth_manager import MultiTenantWorkspaceManager
         from search_agent.task_queue import BackgroundTaskQueue
         from ui.fastapi_app import create_fastapi_app
         import os
@@ -827,14 +833,117 @@ class TestSection7And8AuthStreamingAndDeployment(unittest.TestCase):
         self.assertIn("event: extraction_complete", combined_sse)
         self.assertIn("event: done", combined_sse)
 
-        app = create_fastapi_app(task_queue=queue)
+        app = create_fastapi_app(
+            task_queue=queue,
+            workspace_mgr=MultiTenantWorkspaceManager(db_path=":memory:", master_secret="unit-test-secret-key"),
+            jwt_secret="unit-test-jwt-secret",
+        )
         schema = app.openapi()
         self.assertIn("/api/jobs", schema["paths"])
+        self.assertIn("/api/jobs/{job_id}/report", schema["paths"])
         self.assertIn("/api/stream/{job_id}", schema["paths"])
 
         # Verify Dockerfile and docker-compose.yml exist
         self.assertTrue(os.path.exists("Dockerfile"))
         self.assertTrue(os.path.exists("docker-compose.yml"))
+
+    def test_hosted_jobs_restart_persistence_tenant_isolation_and_secret_requirements(self):
+        import os
+        import tempfile
+        from fastapi.testclient import TestClient
+        from search_agent.auth_manager import BYOKEncryptor, JWTAuthManager, MultiTenantWorkspaceManager
+        from search_agent.task_queue import BackgroundTaskQueue
+        from ui.fastapi_app import create_fastapi_app
+
+        # 1. Secrets must be explicitly configured (no hardcoded defaults)
+        old_master = os.environ.pop("ARA_MASTER_KEY", None)
+        old_jwt = os.environ.pop("ARA_JWT_SECRET", None)
+        try:
+            with self.assertRaises(RuntimeError):
+                BYOKEncryptor()
+            with self.assertRaises(RuntimeError):
+                JWTAuthManager()
+        finally:
+            if old_master is not None:
+                os.environ["ARA_MASTER_KEY"] = old_master
+            if old_jwt is not None:
+                os.environ["ARA_JWT_SECRET"] = old_jwt
+
+        secret = "release-check-jwt-secret-123"
+        jwt_mgr = JWTAuthManager(secret_key=secret)
+        token_org_a = jwt_mgr.create_jwt_token(user_id="u_a", email="a@org-a.test", org_id="org_a")
+        token_org_b = jwt_mgr.create_jwt_token(user_id="u_b", email="b@org-b.test", org_id="org_b")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            jobs_db = os.path.join(tmpdir, "jobs.sqlite")
+            auth_db = os.path.join(tmpdir, "auth.sqlite")
+
+            def _fake_orchestrator(topic, job_id, output_dir, on_event=None):
+                if on_event:
+                    on_event("synthesis_complete", {"topic": topic})
+                return {
+                    "job_id": job_id,
+                    "topic": topic,
+                    "status": "completed",
+                    "report_markdown": f"# Report for {topic}\n\nVerified claim [S1].",
+                }
+
+            q1 = BackgroundTaskQueue(max_workers=1, db_path=jobs_db, in_process=True)
+            ws1 = MultiTenantWorkspaceManager(db_path=auth_db, master_secret=secret)
+            app1 = create_fastapi_app(
+                task_queue=q1,
+                workspace_mgr=ws1,
+                jwt_secret=secret,
+                orchestrator_factory=_fake_orchestrator,
+            )
+            client1 = TestClient(app1)
+
+            # Unauthenticated request rejected
+            unauth = client1.post("/api/jobs", json={"topic": "RAG reliability"})
+            self.assertEqual(unauth.status_code, 401)
+
+            # Submit job as org_a
+            resp = client1.post(
+                "/api/jobs",
+                json={"topic": "RAG reliability"},
+                headers={"Authorization": f"Bearer {token_org_a}"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            job_id = resp.json()["job_id"]
+            q1.wait_for_job(job_id, timeout=5.0)
+            q1.close()
+            ws1.close()
+
+            # Simulate service restart with fresh queue/app instances pointing to same durable DB
+            q2 = BackgroundTaskQueue(max_workers=1, db_path=jobs_db, in_process=True)
+            ws2 = MultiTenantWorkspaceManager(db_path=auth_db, master_secret=secret)
+            app2 = create_fastapi_app(
+                task_queue=q2,
+                workspace_mgr=ws2,
+                jwt_secret=secret,
+                orchestrator_factory=_fake_orchestrator,
+            )
+            client2 = TestClient(app2)
+
+            # Same workspace retrieves status and report after restart
+            status_a = client2.get(f"/api/jobs/{job_id}", headers={"Authorization": f"Bearer {token_org_a}"})
+            self.assertEqual(status_a.status_code, 200)
+            self.assertEqual(status_a.json()["status"], "completed")
+
+            report_a = client2.get(f"/api/jobs/{job_id}/report", headers={"Authorization": f"Bearer {token_org_a}"})
+            self.assertEqual(report_a.status_code, 200)
+            self.assertIn("RAG reliability", report_a.json()["result"]["report_markdown"])
+
+            # Another workspace cannot read status, report, or SSE stream
+            status_b = client2.get(f"/api/jobs/{job_id}", headers={"Authorization": f"Bearer {token_org_b}"})
+            self.assertEqual(status_b.status_code, 403)
+            report_b = client2.get(f"/api/jobs/{job_id}/report", headers={"Authorization": f"Bearer {token_org_b}"})
+            self.assertEqual(report_b.status_code, 403)
+            sse_b = client2.get(f"/api/stream/{job_id}", headers={"Authorization": f"Bearer {token_org_b}"})
+            self.assertEqual(sse_b.status_code, 403)
+
+            q2.close()
+            ws2.close()
 
 
 if __name__ == "__main__":

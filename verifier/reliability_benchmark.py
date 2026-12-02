@@ -235,17 +235,125 @@ def evaluate_contradiction_benchmark() -> Dict[str, Any]:
                 },
             ],
         },
+        {
+            "name": "hard_negative_different_units",
+            "expected_detected": False,
+            "expected_type": None,
+            "findings": [
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S1"],
+                    "claim": "Latency was 120 ms on Llama-3.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Latency (ms)", "unit": "ms", "model": "Llama-3", "dataset": "MT-Bench", "experimental_score": 120.0, "baseline_score": 200.0, "absolute_difference": -80.0}
+                    ],
+                },
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S2"],
+                    "claim": "Latency was 0.12 s on Llama-3.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Latency (s)", "unit": "s", "model": "Llama-3", "dataset": "MT-Bench", "experimental_score": 0.12, "baseline_score": 0.20, "absolute_difference": -0.08}
+                    ],
+                },
+            ],
+        },
+        {
+            "name": "hard_negative_different_baselines_and_conditions",
+            "expected_detected": False,
+            "expected_type": None,
+            "findings": [
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S1"],
+                    "claim": "RAG improves HotpotQA accuracy over BM25 at batch_size=1.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Accuracy %", "model": "GPT-4", "dataset": "HotpotQA", "baseline": "BM25", "condition": "batch_size=1", "experimental_score": 78.0, "baseline_score": 60.0, "absolute_difference": 18.0}
+                    ],
+                },
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S2"],
+                    "claim": "RAG underperforms Dense-Oracle at batch_size=32.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Accuracy %", "model": "GPT-4", "dataset": "HotpotQA", "baseline": "Dense-Oracle", "condition": "batch_size=32", "experimental_score": 52.0, "baseline_score": 80.0, "absolute_difference": -28.0}
+                    ],
+                },
+            ],
+        },
+        {
+            "name": "hard_negative_cross_question_different_outcomes",
+            "expected_detected": False,
+            "expected_type": None,
+            "findings": [
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S1"],
+                    "claim": "Speculative decoding preserves Llama-2 accuracy on MT-Bench.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Accuracy %", "outcome": "accuracy", "model": "Llama-2", "dataset": "MT-Bench", "experimental_score": 82.0}
+                    ],
+                },
+                {
+                    "question_id": "Q2",
+                    "source_ids": ["S2"],
+                    "claim": "Speculative decoding increases VRAM memory overhead on Llama-2.",
+                    "stance": "counter",
+                    "quantitative_evidence": [
+                        {"metric": "Memory (GB)", "outcome": "memory", "model": "Llama-2", "dataset": "MT-Bench", "experimental_score": 24.0}
+                    ],
+                },
+            ],
+        },
+        {
+            "name": "hard_negative_missing_context_unresolved_tension",
+            "expected_detected": False,
+            "expected_type": "unresolved_tension",
+            "findings": [
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S1"],
+                    "claim": "Model X reached 80% accuracy under fp16.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Accuracy %", "model": "Model-X", "dataset": "MMLU", "condition": "fp16", "experimental_score": 80.0, "baseline_score": 70.0, "absolute_difference": 10.0}
+                    ],
+                },
+                {
+                    "question_id": "Q1",
+                    "source_ids": ["S2"],
+                    "claim": "Model X scored 50% accuracy.",
+                    "stance": "support",
+                    "quantitative_evidence": [
+                        {"metric": "Accuracy %", "model": "Model-X", "dataset": "MMLU", "experimental_score": 50.0, "baseline_score": 70.0, "absolute_difference": -20.0}
+                    ],
+                },
+            ],
+        },
     ]
 
     tp = fp = fn = tn = 0
     details = []
     for c in cases:
-        detected = detect_empirical_contradictions(c["findings"])
+        raw_detected = detect_empirical_contradictions(c["findings"])
+        # Confirmed contradictions exclude unresolved_tension items
+        detected = [d for d in raw_detected if d.get("contradiction_type") != "unresolved_tension"]
         has_det = len(detected) > 0
         type_match = (
             any(d.get("contradiction_type") == c["expected_type"] for d in detected)
             if c["expected_detected"]
-            else not has_det
+            else (
+                not has_det
+                and (
+                    c["expected_type"] is None
+                    or any(d.get("contradiction_type") == c["expected_type"] for d in raw_detected)
+                )
+            )
         )
         if c["expected_detected"]:
             if has_det and type_match:
@@ -253,7 +361,7 @@ def evaluate_contradiction_benchmark() -> Dict[str, Any]:
             else:
                 fn += 1
         else:
-            if has_det:
+            if has_det or not type_match:
                 fp += 1
             else:
                 tn += 1
@@ -261,6 +369,7 @@ def evaluate_contradiction_benchmark() -> Dict[str, Any]:
             "case": c["name"],
             "expected": c["expected_detected"],
             "detected_count": len(detected),
+            "unresolved_tensions": len([d for d in raw_detected if d.get("contradiction_type") == "unresolved_tension"]),
             "type_match": type_match,
         })
 
@@ -407,16 +516,17 @@ def run_standard_benchmark_suite() -> Dict[str, Any]:
     linkage_metrics = measure_source_linkage(evidence_artifact, html_out)
     contradiction_metrics = evaluate_contradiction_benchmark()
 
-    # Grounding precision audit on valid + fabricated test pair
+    # Grounding precision & recall audit on labeled positives + hard negatives
     verifier = ClaimVerifier(strict_mode=True)
     sources_by_id = {s["source_id"]: s for s in sources}
     _, audit_stats = verifier.audit_findings_batch(evidence_artifact["questions"][0]["findings"], sources_by_id)
+    labeled_grounding = evaluate_grounding_benchmark()
 
     overall_score = round(
         0.25 * quant_metrics["dedup_score"]
         + 0.25 * linkage_metrics["source_linkage_rate"]
         + 0.25 * contradiction_metrics["f1"]
-        + 0.25 * audit_stats["verification_precision"],
+        + 0.25 * labeled_grounding["f1"],
         4,
     )
 
@@ -426,4 +536,102 @@ def run_standard_benchmark_suite() -> Dict[str, Any]:
         "source_linkage": linkage_metrics,
         "contradiction_detection": contradiction_metrics,
         "grounding_audit": audit_stats,
+        "labeled_grounding": labeled_grounding,
+    }
+
+
+def evaluate_grounding_benchmark() -> Dict[str, Any]:
+    """
+    Evaluate ClaimVerifier precision and recall against labeled ground-truth findings,
+    including hard negatives (wrong source, wrong metric, wrong baseline, unknown citation).
+    """
+    sources_by_id = {
+        "S1": {
+            "source_id": "S1",
+            "retrieved_content": "On HotpotQA, GPT-4 with RAG achieved 78.0% accuracy compared to the 64.0% closed-book baseline.",
+        },
+        "S2": {
+            "source_id": "S2",
+            "retrieved_content": "Inference latency was 45.0 ms per query on Llama-3 compared to 90.0 ms baseline.",
+        },
+    }
+    labeled_cases = [
+        (
+            True,
+            {
+                "finding_id": "POS-1",
+                "source_ids": ["S1"],
+                "claim": "RAG achieved 78.0% accuracy vs 64.0% closed-book baseline.",
+                "evidence": [{"evidence_text": "On HotpotQA, GPT-4 with RAG achieved 78.0% accuracy compared to the 64.0% closed-book baseline."}],
+                "quantitative_evidence": [{"metric": "Accuracy %", "experimental_score": 78.0, "baseline_score": 64.0, "baseline": "closed-book"}],
+            },
+        ),
+        (
+            False,  # Hard negative: real number from S1 attributed to S2
+            {
+                "finding_id": "NEG-WRONG-SRC",
+                "source_ids": ["S2"],
+                "claim": "Llama-3 achieved 78.0% accuracy.",
+                "evidence": [{"evidence_text": "Inference latency was 45.0 ms per query on Llama-3 compared to 90.0 ms baseline."}],
+                "quantitative_evidence": [{"metric": "Accuracy %", "experimental_score": 78.0, "baseline_score": 64.0}],
+            },
+        ),
+        (
+            False,  # Hard negative: real number from S2 attributed to wrong metric
+            {
+                "finding_id": "NEG-WRONG-METRIC",
+                "source_ids": ["S2"],
+                "claim": "Accuracy was 45.0% vs 90.0%.",
+                "evidence": [{"evidence_text": "Inference latency was 45.0 ms per query on Llama-3 compared to 90.0 ms baseline."}],
+                "quantitative_evidence": [{"metric": "Accuracy %", "experimental_score": 45.0, "baseline_score": 90.0}],
+            },
+        ),
+        (
+            False,  # Hard negative: real number from S1 attributed to wrong baseline
+            {
+                "finding_id": "NEG-WRONG-BASELINE",
+                "source_ids": ["S1"],
+                "claim": "RAG achieved 78.0% accuracy vs BM25 baseline.",
+                "evidence": [{"evidence_text": "On HotpotQA, GPT-4 with RAG achieved 78.0% accuracy compared to the 64.0% closed-book baseline."}],
+                "quantitative_evidence": [{"metric": "Accuracy %", "experimental_score": 78.0, "baseline_score": 64.0, "baseline": "BM25"}],
+            },
+        ),
+        (
+            False,  # Hard negative: unknown citation ID
+            {
+                "finding_id": "NEG-UNKNOWN-CID",
+                "source_ids": ["S99"],
+                "claim": "RAG achieved 78.0% accuracy.",
+                "evidence": [{"evidence_text": "On HotpotQA, GPT-4 with RAG achieved 78.0% accuracy compared to the 64.0% closed-book baseline."}],
+                "quantitative_evidence": [{"metric": "Accuracy %", "experimental_score": 78.0, "baseline_score": 64.0}],
+            },
+        ),
+    ]
+
+    verifier = ClaimVerifier(strict_mode=True)
+    audited, _ = verifier.audit_findings_batch([f for _, f in labeled_cases], sources_by_id)
+    tp = fp = fn = tn = 0
+    for (expected_valid, _), res in zip(labeled_cases, audited):
+        pred = bool(res.get("is_grounded"))
+        if expected_valid and pred:
+            tp += 1
+        elif not expected_valid and pred:
+            fp += 1
+        elif expected_valid and not pred:
+            fn += 1
+        else:
+            tn += 1
+
+    precision = round(tp / (tp + fp), 4) if (tp + fp) else 1.0
+    recall = round(tp / (tp + fn), 4) if (tp + fn) else 1.0
+    f1 = round((2 * precision * recall) / (precision + recall), 4) if (precision + recall) else 0.0
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "total_cases": len(labeled_cases),
     }
