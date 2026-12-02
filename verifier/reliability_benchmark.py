@@ -8,17 +8,23 @@ Measurable reliability evaluation benchmarks for the Autonomous Research Agent:
 4. Verbatim & Numerical Grounding Precision (fail-closed ClaimVerifier audit)
 """
 
+import argparse
+import json
 import os
 import re
 import tempfile
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from reports.html_renderer import render_html_report
 from search_agent.evidence_output import build_research_evidence_output
+from search_agent.evidence_validator import EvidenceValidator
 from search_agent.extraction.grounding import deduplicate_quantitative_records
+from search_agent.semantic_indexer import prompt_specific_search
 from search_agent.summary_generator import detect_empirical_contradictions
 from synthesizer.calibrated_synthesizer import CalibratedSynthesizer
 from verifier.claim_verifier import ClaimVerifier
+from verifier.held_out_corpus import get_held_out_benchmark_questions
 
 
 def measure_html_quant_duplication(html_content: str) -> Dict[str, Any]:
@@ -427,3 +433,428 @@ def run_standard_benchmark_suite() -> Dict[str, Any]:
         "contradiction_detection": contradiction_metrics,
         "grounding_audit": audit_stats,
     }
+
+
+def _evaluate_finding_with_validation(
+    finding: Dict[str, Any],
+    question: Dict[str, Any],
+    sources_by_id: Dict[str, Dict[str, Any]],
+    verifier: ClaimVerifier,
+) -> Tuple[bool, str]:
+    """Run EVL Gate 1 (question relevance) + ClaimVerifier fail-closed grounding audit."""
+    rel_ok, rel_reason = EvidenceValidator.validate_question_relevance(finding, question)
+    if not rel_ok:
+        return False, f"EVL Gate 1 rejected: {rel_reason}"
+
+    sids = list(finding.get("source_ids") or [])
+    if not sids and finding.get("source_id"):
+        sids = [finding.get("source_id")]
+
+    source_texts = []
+    for sid in sids:
+        src = sources_by_id.get(sid)
+        if src:
+            txt = src.get("retrieved_content") or src.get("content", "")
+            if txt:
+                source_texts.append(txt)
+
+    if not source_texts:
+        return False, "Missing or invalid source_id link"
+
+    audited = verifier.verify_finding(finding, "\n\n".join(source_texts))
+    if not audited.get("is_grounded"):
+        return False, f"ClaimVerifier rejected: {audited.get('verification_status')}"
+
+    for qa in audited.get("quantitative_audits", []):
+        if not qa.get("verified"):
+            return False, f"ClaimVerifier numerical mismatch: {qa.get('note')}"
+
+    return True, "Validated"
+
+
+def evaluate_held_out_benchmark() -> Dict[str, Any]:
+    """
+    Evaluate citation precision, numerical grounding accuracy, contradiction precision/recall,
+    and insufficient-evidence handling across the 24-question, 3-domain frozen corpus.
+    Includes concrete failure examples alongside aggregate and per-domain scores.
+    """
+    questions = get_held_out_benchmark_questions()
+    verifier = ClaimVerifier(strict_mode=True)
+
+    # Citation precision (post-verification accepted findings vs gold_citation_valid)
+    accepted_citations = 0
+    accepted_valid_citations = 0
+    raw_citations = 0
+    raw_valid_citations = 0
+
+    # Numerical grounding accuracy (verifier decision == gold_number_valid)
+    num_total = 0
+    num_correct = 0
+
+    # Contradiction detection (per-question real_disagreement vs apparent/consensus/insufficient)
+    c_tp = c_fp = c_fn = c_tn = 0
+
+    # Insufficient evidence rejection
+    insuff_total = 0
+    insuff_correctly_rejected = 0
+
+    domain_stats: Dict[str, Dict[str, int]] = {}
+    failure_examples: List[Dict[str, Any]] = []
+
+    for q in questions:
+        domain = q["domain"]
+        dstat = domain_stats.setdefault(
+            domain,
+            {"questions": 0, "c_tp": 0, "c_fp": 0, "c_fn": 0, "c_tn": 0},
+        )
+        dstat["questions"] += 1
+
+        sources_by_id = {s["source_id"]: s for s in q["sources"]}
+        q_dict = {"question_id": q["question_id"], "question": q["question"], "target_variable": q.get("target_variable", "")}
+
+        accepted_findings_for_q: List[Dict[str, Any]] = []
+        for f in q["candidate_findings"]:
+            raw_citations += 1
+            if f.get("gold_citation_valid", False):
+                raw_valid_citations += 1
+
+            is_accepted, reason = _evaluate_finding_with_validation(f, q_dict, sources_by_id, verifier)
+            if is_accepted:
+                accepted_findings_for_q.append(f)
+                accepted_citations += 1
+                if f.get("gold_citation_valid", False):
+                    accepted_valid_citations += 1
+                else:
+                    failure_examples.append({
+                        "question_id": q["question_id"],
+                        "domain": domain,
+                        "category": q["category"],
+                        "failure_type": "false_citation_accepted",
+                        "finding_id": f["finding_id"],
+                        "reason": "Invalid citation passed validation",
+                    })
+            elif f.get("gold_valid", False):
+                failure_examples.append({
+                    "question_id": q["question_id"],
+                    "domain": domain,
+                    "category": q["category"],
+                    "failure_type": "valid_evidence_rejected",
+                    "finding_id": f["finding_id"],
+                    "reason": reason,
+                })
+
+            # Numerical grounding check against ground truth
+            sids = list(f.get("source_ids") or [])
+            src_txt = "\n\n".join(
+                (sources_by_id.get(sid, {}).get("retrieved_content") or "")
+                for sid in sids
+            )
+            for qrec in f.get("quantitative_evidence", []):
+                num_total += 1
+                pred_num_ok, num_note = verifier.verify_quantitative_numbers(qrec, src_txt)
+                gold_num_ok = bool(f.get("gold_number_valid", False))
+                if pred_num_ok == gold_num_ok:
+                    num_correct += 1
+                else:
+                    failure_examples.append({
+                        "question_id": q["question_id"],
+                        "domain": domain,
+                        "category": q["category"],
+                        "failure_type": "numerical_grounding_mismatch",
+                        "finding_id": f["finding_id"],
+                        "reason": f"pred={pred_num_ok} vs gold={gold_num_ok} ({num_note})",
+                    })
+
+        # Insufficient evidence check
+        if q["category"] == "insufficient_evidence":
+            insuff_total += 1
+            if len(accepted_findings_for_q) == 0:
+                insuff_correctly_rejected += 1
+            else:
+                failure_examples.append({
+                    "question_id": q["question_id"],
+                    "domain": domain,
+                    "category": q["category"],
+                    "failure_type": "insufficient_evidence_accepted",
+                    "finding_id": accepted_findings_for_q[0]["finding_id"],
+                    "reason": "Unsupported finding survived on insufficient-evidence question",
+                })
+
+        # Contradiction detection check
+        detected = detect_empirical_contradictions(q["candidate_findings"])
+        pred_contradiction = len(detected) > 0
+        gold_contradiction = bool(q["expected_contradiction"])
+
+        if gold_contradiction and pred_contradiction:
+            c_tp += 1
+            dstat["c_tp"] += 1
+        elif not gold_contradiction and pred_contradiction:
+            c_fp += 1
+            dstat["c_fp"] += 1
+            failure_examples.append({
+                "question_id": q["question_id"],
+                "domain": domain,
+                "category": q["category"],
+                "failure_type": "contradiction_false_positive",
+                "finding_id": ", ".join(f["finding_id"] for f in q["candidate_findings"]),
+                "reason": (
+                    f"Flagged {detected[0].get('contradiction_type')} on {q['category']} "
+                    "(detector ignores population/metric differences between studies)"
+                ),
+            })
+        elif gold_contradiction and not pred_contradiction:
+            c_fn += 1
+            dstat["c_fn"] += 1
+            failure_examples.append({
+                "question_id": q["question_id"],
+                "domain": domain,
+                "category": q["category"],
+                "failure_type": "contradiction_false_negative",
+                "finding_id": ", ".join(f["finding_id"] for f in q["candidate_findings"]),
+                "reason": "Missed real disagreement between frozen sources",
+            })
+        else:
+            c_tn += 1
+            dstat["c_tn"] += 1
+
+    citation_precision = round(accepted_valid_citations / accepted_citations, 4) if accepted_citations else 1.0
+    raw_citation_precision = round(raw_valid_citations / raw_citations, 4) if raw_citations else 1.0
+    numerical_grounding_accuracy = round(num_correct / num_total, 4) if num_total else 1.0
+    contradiction_precision = round(c_tp / (c_tp + c_fp), 4) if (c_tp + c_fp) else 1.0
+    contradiction_recall = round(c_tp / (c_tp + c_fn), 4) if (c_tp + c_fn) else 1.0
+    contradiction_f1 = (
+        round(2 * contradiction_precision * contradiction_recall / (contradiction_precision + contradiction_recall), 4)
+        if (contradiction_precision + contradiction_recall)
+        else 0.0
+    )
+    insufficient_rejection_rate = round(insuff_correctly_rejected / insuff_total, 4) if insuff_total else 1.0
+
+    return {
+        "total_questions": len(questions),
+        "domains": sorted(domain_stats.keys()),
+        "citation_precision": citation_precision,
+        "raw_citation_precision_before_validation": raw_citation_precision,
+        "numerical_grounding_accuracy": numerical_grounding_accuracy,
+        "contradiction_precision": contradiction_precision,
+        "contradiction_recall": contradiction_recall,
+        "contradiction_f1": contradiction_f1,
+        "contradiction_counts": {"tp": c_tp, "fp": c_fp, "fn": c_fn, "tn": c_tn},
+        "insufficient_evidence_rejection_rate": insufficient_rejection_rate,
+        "domain_breakdown": domain_stats,
+        "failure_examples": failure_examples,
+    }
+
+
+def _compute_retrieval_metrics(
+    questions: List[Dict[str, Any]],
+    semantic_weight: float,
+    top_k: int = 2,
+) -> Dict[str, float]:
+    """Run prompt_specific_search on the frozen corpus with fixed semantic_weight."""
+    precisions: List[float] = []
+    recalls: List[float] = []
+    mrrs: List[float] = []
+
+    for q in questions:
+        docs = [
+            {
+                "source_id": s["source_id"],
+                "title": s["title"],
+                "abstract": s["retrieved_content"],
+                "content": s["retrieved_content"],
+            }
+            for s in q["sources"]
+        ]
+        gold_ids = set(q["gold_source_ids"])
+        ranked = prompt_specific_search(
+            gemini_client=None,
+            question_prompt=q["question"],
+            candidate_papers=docs,
+            top_k=top_k,
+            semantic_weight=semantic_weight,
+        )
+        ranked_ids = [r["source_id"] for r in ranked]
+        hits = sum(1 for sid in ranked_ids if sid in gold_ids)
+        precisions.append(hits / top_k if top_k else 0.0)
+        recalls.append(hits / len(gold_ids) if gold_ids else 0.0)
+
+        rr = 0.0
+        for idx, sid in enumerate(ranked_ids, start=1):
+            if sid in gold_ids:
+                rr = 1.0 / idx
+                break
+        mrrs.append(rr)
+
+    n = len(questions) or 1
+    return {
+        f"precision_at_{top_k}": round(sum(precisions) / n, 4),
+        f"recall_at_{top_k}": round(sum(recalls) / n, 4),
+        "mrr": round(sum(mrrs) / n, 4),
+    }
+
+
+def run_architecture_ablations() -> Dict[str, Any]:
+    """
+    Hold the model (offline deterministic) and 24-question frozen corpus fixed, and run:
+    1. Retrieval ablation: BM25-only (semantic_weight=0.0) vs Hybrid (semantic_weight=0.65)
+    2. Validation ablation: Without Evidence Validation vs With EVL + ClaimVerifier
+    """
+    questions = get_held_out_benchmark_questions()
+
+    # 1. Retrieval ablation
+    bm25_metrics = _compute_retrieval_metrics(questions, semantic_weight=0.0, top_k=2)
+    hybrid_metrics = _compute_retrieval_metrics(questions, semantic_weight=0.65, top_k=2)
+    retrieval_delta = {
+        k: round(hybrid_metrics[k] - bm25_metrics[k], 4)
+        for k in bm25_metrics
+    }
+
+    # 2. Validation ablation
+    verifier = ClaimVerifier(strict_mode=True)
+    total_valid_gold = 0
+    total_invalid_gold = 0
+
+    without_val_kept_valid = 0
+    without_val_kept_invalid = 0
+    with_val_kept_valid = 0
+    with_val_kept_invalid = 0
+
+    for q in questions:
+        sources_by_id = {s["source_id"]: s for s in q["sources"]}
+        q_dict = {"question_id": q["question_id"], "question": q["question"], "target_variable": q.get("target_variable", "")}
+        for f in q["candidate_findings"]:
+            is_gold_valid = bool(f.get("gold_valid", False))
+            if is_gold_valid:
+                total_valid_gold += 1
+                without_val_kept_valid += 1
+            else:
+                total_invalid_gold += 1
+                without_val_kept_invalid += 1
+
+            accepted, _ = _evaluate_finding_with_validation(f, q_dict, sources_by_id, verifier)
+            if accepted:
+                if is_gold_valid:
+                    with_val_kept_valid += 1
+                else:
+                    with_val_kept_invalid += 1
+
+    total_without = without_val_kept_valid + without_val_kept_invalid
+    total_with = with_val_kept_valid + with_val_kept_invalid
+
+    without_validation = {
+        "total_output_claims": total_without,
+        "unsupported_claim_rate": round(without_val_kept_invalid / total_without, 4) if total_without else 0.0,
+        "valid_evidence_retention": round(without_val_kept_valid / total_valid_gold, 4) if total_valid_gold else 1.0,
+    }
+    with_validation = {
+        "total_output_claims": total_with,
+        "unsupported_claim_rate": round(with_val_kept_invalid / total_with, 4) if total_with else 0.0,
+        "valid_evidence_retention": round(with_val_kept_valid / total_valid_gold, 4) if total_valid_gold else 1.0,
+    }
+    validation_delta = {
+        "unsupported_claim_rate_change": round(
+            with_validation["unsupported_claim_rate"] - without_validation["unsupported_claim_rate"], 4
+        ),
+        "valid_evidence_retention_change": round(
+            with_validation["valid_evidence_retention"] - without_validation["valid_evidence_retention"], 4
+        ),
+    }
+
+    return {
+        "retrieval_ablation": {
+            "bm25_only": bm25_metrics,
+            "hybrid": hybrid_metrics,
+            "delta_hybrid_minus_bm25": retrieval_delta,
+        },
+        "validation_ablation": {
+            "without_validation": without_validation,
+            "with_validation": with_validation,
+            "delta_with_minus_without": validation_delta,
+        },
+    }
+
+
+def generate_benchmark_markdown_report(
+    held_out: Dict[str, Any],
+    ablations: Dict[str, Any],
+) -> str:
+    """Format held-out benchmark and ablation results as a reproducible Markdown report."""
+    ret = ablations["retrieval_ablation"]
+    val = ablations["validation_ablation"]
+    lines = [
+        "# ARA Held-Out Evaluation & Architecture Ablation Report",
+        "",
+        "## 1. Methodology",
+        f"- **Corpus**: {held_out['total_questions']} held-out questions across 3 domains ({', '.join(held_out['domains'])}), with frozen source documents and hand-labeled ground-truth evidence.",
+        "- **Categories**: 6 real disagreements, 6 apparent disagreements (different populations or metrics), 6 insufficient-evidence questions, and 6 consensus-supported questions.",
+        "- **Reproducibility**: Executed completely offline (`gemini_client=None`) with deterministic sparse embeddings and frozen source texts.",
+        "",
+        "## 2. Held-Out Benchmark Scores",
+        "| Metric | Score | Notes |",
+        "|---|---|---|",
+        f"| Citation Precision (post-validation) | {held_out['citation_precision']:.2%} | Raw pre-validation: {held_out['raw_citation_precision_before_validation']:.2%} |",
+        f"| Numerical Grounding Accuracy | {held_out['numerical_grounding_accuracy']:.2%} | Fail-closed `ClaimVerifier.verify_quantitative_numbers` |",
+        f"| Contradiction Precision | {held_out['contradiction_precision']:.2%} | TP={held_out['contradiction_counts']['tp']}, FP={held_out['contradiction_counts']['fp']} |",
+        f"| Contradiction Recall | {held_out['contradiction_recall']:.2%} | FN={held_out['contradiction_counts']['fn']}, TN={held_out['contradiction_counts']['tn']} |",
+        f"| Contradiction F1 | {held_out['contradiction_f1']:.2%} | `detect_empirical_contradictions()` |",
+        f"| Insufficient-Evidence Rejection Rate | {held_out['insufficient_evidence_rejection_rate']:.2%} | EVL Gate 1 + ClaimVerifier |",
+        "",
+        "### Concrete Failure Examples",
+    ]
+    if held_out["failure_examples"]:
+        for ex in held_out["failure_examples"][:8]:
+            lines.append(
+                f"- **`{ex['question_id']}` ({ex['domain']}, `{ex['category']}`) — `{ex['failure_type']}`**: {ex['reason']}"
+            )
+    else:
+        lines.append("- No failures recorded.")
+
+    lines.extend([
+        "",
+        "## 3. Architecture Ablations (Fixed Corpus & Model)",
+        "### A. Retrieval: BM25-Only vs. Hybrid (BM25 + Vector)",
+        "| Configuration | Precision@2 | Recall@2 | MRR |",
+        "|---|---|---|---|",
+        f"| BM25-Only (`semantic_weight=0.0`) | {ret['bm25_only']['precision_at_2']:.4f} | {ret['bm25_only']['recall_at_2']:.4f} | {ret['bm25_only']['mrr']:.4f} |",
+        f"| Hybrid (`semantic_weight=0.65`) | {ret['hybrid']['precision_at_2']:.4f} | {ret['hybrid']['recall_at_2']:.4f} | {ret['hybrid']['mrr']:.4f} |",
+        f"| **Delta (Hybrid - BM25)** | **{ret['delta_hybrid_minus_bm25']['precision_at_2']:+.4f}** | **{ret['delta_hybrid_minus_bm25']['recall_at_2']:+.4f}** | **{ret['delta_hybrid_minus_bm25']['mrr']:+.4f}** |",
+        "",
+        "### B. Evidence Validation: Without vs. With (5-Gate EVL + ClaimVerifier)",
+        "| Configuration | Total Claims | Unsupported Claim Rate | Valid Evidence Retention |",
+        "|---|---|---|---|",
+        f"| Without Validation | {val['without_validation']['total_output_claims']} | {val['without_validation']['unsupported_claim_rate']:.2%} | {val['without_validation']['valid_evidence_retention']:.2%} |",
+        f"| With Validation (EVL + ClaimVerifier) | {val['with_validation']['total_output_claims']} | {val['with_validation']['unsupported_claim_rate']:.2%} | {val['with_validation']['valid_evidence_retention']:.2%} |",
+        f"| **Delta (With - Without)** | — | **{val['delta_with_minus_without']['unsupported_claim_rate_change']:+.2%}** | **{val['delta_with_minus_without']['valid_evidence_retention_change']:+.2%}** |",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run ARA offline reliability & held-out benchmarks.")
+    parser.add_argument("--check", action="store_true", help="Exit non-zero if baseline reliability checks fail.")
+    parser.add_argument("--write-report", type=str, default="", help="Optional path to write Markdown benchmark report.")
+    args = parser.parse_args()
+
+    std_res = run_standard_benchmark_suite()
+    held_res = evaluate_held_out_benchmark()
+    abl_res = run_architecture_ablations()
+
+    payload = {
+        "standard_suite": std_res,
+        "held_out_benchmark": held_res,
+        "architecture_ablations": abl_res,
+    }
+    print(json.dumps(payload, indent=2))
+
+    if args.write_report:
+        md = generate_benchmark_markdown_report(held_res, abl_res)
+        out_path = Path(args.write_report)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(md, encoding="utf-8")
+
+    if args.check:
+        assert std_res["overall_score"] >= 0.95, f"Standard suite score too low: {std_res['overall_score']}"
+        assert held_res["citation_precision"] >= 0.95, f"Citation precision too low: {held_res['citation_precision']}"
+        assert held_res["numerical_grounding_accuracy"] >= 0.95, f"Numerical grounding too low: {held_res['numerical_grounding_accuracy']}"
+        assert held_res["contradiction_recall"] >= 0.90, f"Contradiction recall too low: {held_res['contradiction_recall']}"

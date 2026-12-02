@@ -17,8 +17,11 @@ from synthesizer.calibrated_synthesizer import CalibratedSynthesizer
 from verifier.claim_verifier import ClaimVerifier
 from verifier.reliability_benchmark import (
     evaluate_contradiction_benchmark,
+    evaluate_held_out_benchmark,
+    generate_benchmark_markdown_report,
     measure_html_quant_duplication,
     measure_source_linkage,
+    run_architecture_ablations,
     run_standard_benchmark_suite,
 )
 
@@ -198,3 +201,23 @@ def test_standard_reliability_benchmark_suite():
     assert results["contradiction_detection"]["f1"] >= 0.90
     assert results["grounding_audit"]["verification_precision"] == 1.0
     assert results["overall_score"] >= 0.95
+
+
+def test_held_out_benchmark_and_ablations():
+    held_out = evaluate_held_out_benchmark()
+    assert held_out["total_questions"] == 24
+    assert len(held_out["domains"]) == 3
+    assert held_out["citation_precision"] >= 0.95
+    assert held_out["numerical_grounding_accuracy"] >= 0.95
+    assert held_out["contradiction_recall"] >= 0.90
+    assert len(held_out["failure_examples"]) > 0
+
+    ablations = run_architecture_ablations()
+    ret = ablations["retrieval_ablation"]
+    assert ret["hybrid"]["mrr"] >= ret["bm25_only"]["mrr"]
+    val = ablations["validation_ablation"]
+    assert val["with_validation"]["unsupported_claim_rate"] < val["without_validation"]["unsupported_claim_rate"]
+
+    md = generate_benchmark_markdown_report(held_out, ablations)
+    assert "Held-Out Benchmark Scores" in md
+    assert "BM25-Only" in md

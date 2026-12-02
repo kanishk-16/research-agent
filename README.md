@@ -126,7 +126,7 @@ python -m venv .venv
 # Linux / macOS
 source .venv/bin/activate
 
-# Install dependencies
+# Install dependencies (or use pinned lockfile: pip install -r requirements-lock.txt)
 pip install -r requirements.txt
 ```
 
@@ -214,13 +214,21 @@ Authenticate a local terminal session and persist signed JWT credentials to `~/.
 python main.py login
 ```
 
-### Containerized Production Stack (Docker Compose)
+### Web UI & Containerized Deployment (Single-User Flask Workflow)
 
-Launch the full production stack (`api`, `worker`, `redis`, and `postgres` with `pgvector`):
+> **Deployment Scope:** The primary, supported deployment path is the **single-user** Flask CLI-and-web workflow (`python main.py` + `python -m ui.server`), which stores session artifacts under `data/`. (`ui/fastapi_app.py` and the `multi-tenant` Docker profile are experimental previews.)
 
+#### Run Locally
+```bash
+python -m ui.server
+```
+Then open `http://localhost:5000` in your browser.
+
+#### Run with Docker Compose
 ```bash
 docker compose up --build -d
 ```
+This builds and starts the `api` container (`python -m ui.server`) mapped to `http://localhost:5000` with `./data:/app/data` persisted. *(Optional preview services `worker`, `redis`, and `postgres` are gated behind `--profile multi-tenant`.)*
 
 ---
 
@@ -235,6 +243,19 @@ Every research run produces five synchronized artifacts in `data/`:
 | [`data/research_report.json`](file:///d:/research-agent/data/research_report.json) | JSON | Machine-readable report graph with metadata, executive summary, and claim-evidence mappings. |
 | [`data/research_evidence.json`](file:///d:/research-agent/data/research_evidence.json) | JSON | Granular evidence repository with verbatim quotes, confidence scores, and methodology ratings. |
 | [`data/research_plan.json`](file:///d:/research-agent/data/research_plan.json) | JSON | Decomposed research plan, competing hypotheses, falsification criteria, and sufficiency quotas. |
+
+---
+
+## 📊 Reliability Evaluation & Architecture Ablations
+
+ARA includes an offline, reproducible **24-question held-out benchmark** across 3 domains (*AI & Systems*, *Clinical Medicine*, *Economics & Climate Policy*) with frozen source documents, real vs. apparent disagreements (different populations/metrics), and insufficient-evidence cases, plus **BM25 vs. Hybrid** and **With vs. Without Evidence Validation** ablations.
+
+- 📄 **Benchmark Report & Methodology**: [evaluation_logs/BENCHMARK_REPORT.md](evaluation_logs/BENCHMARK_REPORT.md)
+
+```bash
+# Reproduce the held-out benchmark, ablations, and failure examples offline (no API keys required)
+python -m verifier.reliability_benchmark --check --write-report evaluation_logs/BENCHMARK_REPORT.md
+```
 
 ---
 
