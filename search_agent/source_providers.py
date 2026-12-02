@@ -2,6 +2,7 @@ import json
 import math
 import os
 import re
+import threading
 import time
 import urllib.request
 import urllib.error
@@ -67,10 +68,19 @@ class OpenAlexProvider(SourceProvider):
         self.per_page = per_page or OPENALEX_PER_PAGE
         self.max_pages = max_pages or OPENALEX_MAX_PAGES
         self.delay = delay if delay is not None else OPENALEX_DELAY_SECONDS
-        self._circuit_open = False
+        self._circuit_lock = threading.Lock()
+        self._circuit_open_until = 0.0
+
+    def _is_circuit_open(self) -> bool:
+        with self._circuit_lock:
+            return time.time() < self._circuit_open_until
+
+    def _trip_circuit(self, cooldown: float = 60.0) -> None:
+        with self._circuit_lock:
+            self._circuit_open_until = time.time() + cooldown
 
     def search(self, query_text, question_id=None, **kwargs):
-        if self._circuit_open:
+        if self._is_circuit_open():
             return []
         if not query_text or not str(query_text).strip():
             return []
@@ -128,18 +138,18 @@ class OpenAlexProvider(SourceProvider):
                 f"{exc.reason}"
             )
             if exc.code in (429, 500, 502, 503, 504):
-                self._circuit_open = True
+                self._trip_circuit()
             issue = "rate limited" if exc.code == 429 else f"HTTP error {exc.code}"
             _emit_provider_event("OpenAlex", issue, "Continuing with Semantic Scholar")
             return []
         except urllib.error.URLError as exc:
             print(f"  [Warning] OpenAlex request failed: {exc.reason}")
-            self._circuit_open = True
+            self._trip_circuit()
             _emit_provider_event("OpenAlex", "connection failed", "Continuing with Semantic Scholar")
             return []
         except (TimeoutError, OSError) as exc:
             print(f"  [Warning] OpenAlex network error: {exc}")
-            self._circuit_open = True
+            self._trip_circuit()
             _emit_provider_event("OpenAlex", "network timeout", "Continuing with Semantic Scholar")
             return []
         except (json.JSONDecodeError, UnicodeDecodeError):
@@ -200,7 +210,7 @@ class OpenAlexProvider(SourceProvider):
         citation_count = int(cited_by) if cited_by is not None else None
 
         doi = item.get("doi")
-        if doi and not str(doi).startswith("https://"):
+        if doi and not str(doi).startswith(("http://", "https://")):
             doi = f"https://doi.org/{doi}"
 
         venue_info = item.get("host_venue", {}) or {}
@@ -267,7 +277,7 @@ def _best_url(item):
     doi = item.get("doi")
     if doi:
         doi = str(doi).strip()
-        if not doi.startswith("https://"):
+        if not doi.startswith(("http://", "https://")):
             doi = f"https://doi.org/{doi}"
         return doi
 
@@ -600,7 +610,7 @@ class EuropePMCProvider(SourceProvider):
         except (ValueError, TypeError):
             citation_count = None
 
-        venue = str(item.get("journalTitle") or (item.get("journalInfo") or {}).get("journal", {}).get("title") or "Europe PMC").strip()
+        venue = str(item.get("journalTitle") or ((item.get("journalInfo") or {}).get("journal") or {}).get("title") or "Europe PMC").strip()
         is_oa = str(item.get("isOpenAccess") or "").upper() == "Y" or bool(pmcid)
 
         score = 0.75

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import List, Dict, Any, Optional, Tuple
 
 from .evidence_validator import EvidenceValidator
+from .latency_profiler import measure_stage, measure_op, record_counter
 from .extraction.models import (
     ALLOWED_CONFIDENCE,
     ALLOWED_EVIDENCE_TYPES,
@@ -143,8 +144,8 @@ def extract_evidence_from_source(
     boundary_conds = question.get("boundary_conditions", [])
 
     source_id = str(source.get("source_id", "")).strip().upper()
-    retrieved = source.get("retrieved_content", "").strip()
-    snippet = source.get("content", "").strip()
+    retrieved = str(source.get("retrieved_content") or "").strip()
+    snippet = str(source.get("content") or "").strip()
     content_to_use = retrieved if retrieved else snippet
 
     if not content_to_use:
@@ -179,14 +180,23 @@ def extract_evidence_from_source(
         max_attempts = 1 if type(gemini_client).__name__ == "_DualModeGeminiClient" else 3
         for attempt in range(max_attempts):
             try:
-                response = gemini_client.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config={
-                        "response_mime_type": "application/json",
-                        "response_schema": FindingExtractionModel,
-                    }
-                )
+                with measure_op("llm_extraction"):
+                    response = gemini_client.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config={
+                            "response_mime_type": "application/json",
+                            "response_schema": FindingExtractionModel,
+                        }
+                    )
+                record_counter("llm_calls", 1)
+                if hasattr(response, "usage_metadata") and response.usage_metadata:
+                    pt = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+                    ct = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+                    tt = getattr(response.usage_metadata, "total_token_count", 0) or (pt + ct)
+                    record_counter("prompt_tokens", pt)
+                    record_counter("candidate_tokens", ct)
+                    record_counter("total_tokens", tt)
                 break
             except Exception as err:
                 err_str = str(err)
@@ -235,8 +245,8 @@ def extract_evidence_from_sources_batch(
 
     for src in sources:
         sid = str(src.get("source_id", "")).strip().upper()
-        retrieved = src.get("retrieved_content", "").strip()
-        snippet = src.get("content", "").strip()
+        retrieved = str(src.get("retrieved_content") or "").strip()
+        snippet = str(src.get("content") or "").strip()
         raw_text = retrieved if retrieved else snippet
         if not raw_text or not sid:
             continue
@@ -277,14 +287,23 @@ def extract_evidence_from_sources_batch(
         max_attempts = 1 if type(gemini_client).__name__ == "_DualModeGeminiClient" else 3
         for attempt in range(max_attempts):
             try:
-                response = gemini_client.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config={
-                        "response_mime_type": "application/json",
-                        "response_schema": FindingExtractionModel,
-                    }
-                )
+                with measure_op("llm_extraction"):
+                    response = gemini_client.models.generate_content(
+                        model=model,
+                        contents=prompt,
+                        config={
+                            "response_mime_type": "application/json",
+                            "response_schema": FindingExtractionModel,
+                        }
+                    )
+                record_counter("llm_calls", 1)
+                if hasattr(response, "usage_metadata") and response.usage_metadata:
+                    pt = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+                    ct = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+                    tt = getattr(response.usage_metadata, "total_token_count", 0) or (pt + ct)
+                    record_counter("prompt_tokens", pt)
+                    record_counter("candidate_tokens", ct)
+                    record_counter("total_tokens", tt)
                 break
             except Exception as err:
                 err_str = str(err)
@@ -589,6 +608,8 @@ def extract_research_evidence(
                             question,
                             ""
                         )
+                        if q_ok and clean_parsed:
+                            validated_routed["quantitative_evidence"] = clean_parsed
                 if question.get("requires_quantitative_evidence") and not validated_routed.get("quantitative_evidence") and validated_routed.get("stance") != "counter":
                     # Do not route non-quantitative non-counter findings into a question requiring quantitative evidence
                     continue

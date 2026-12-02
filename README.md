@@ -36,8 +36,12 @@ Unlike conventional search-and-summarize RAG pipelines that produce shallow over
 - **5-Gate Evidence Validation Layer (EVL)**: Rigorously verifies evidence across 5 strict gates: target variable alignment, character-for-character quote provenance against raw text, quantitative metric grounding with auto-calculated differences, adversarial counter-evidence calibration, and source independence clustering.
 - **Relational + Vector Database, Multi-Tier Caching & 3-Phase Checkpointing**:
   - Relational schemas (`users`, `projects`, `runs`, `sources`, `findings`) + 350-word `passages` vector column storage (SQLite + PostgreSQL `pgvector` HNSW DDL).
-  - Multi-tier SHA-256 cache for Search Queries (21-day TTL), Parsed PDFs, and Passage Embeddings.
+  - Thread-safe, SQLite WAL-backed `MultiTierCache` wired into Search Queries (Tavily, OpenAlex, Semantic Scholar), Extracted Web/PDF Content, and Passage Embeddings (`data/ara_cache.sqlite`; disable with `ARA_DISABLE_CACHE=1`).
   - Automatic state checkpointing after Phase 1 (Plan), Phase 2 (Search/Passages), and Phase 3 (Evidence) for instant crash resumption.
+- **Role-Based Model Routing, Unified Synthesis & Latency Profiling**:
+  - Role-specific Gemini fallback chains (`planner`, `extractor`, `synth`) with thread-safe circuit breaker, per-attempt SDK HTTP timeouts, immediate timeout failover, and bounded `ThinkingConfig` for synthesis.
+  - Unified canonical synthesis via `CalibratedSynthesizer` (deriving the executive summary from the Phase 3 report to avoid duplicate synthesis LLM calls).
+  - Built-in `RunProfiler` (`search_agent/latency_profiler.py`) measuring wall-clock stage/operation timings, timing reconciliation, and per-request LLM observability, saving JSON reports to `data/metrics/` with 7-day retention (`ARA_ENABLE_LATENCY_PROFILING`).
 - **Authentication, Multi-Tenancy, BYOK Encryption & Production Stack**:
   - HS256 JWT authentication, multi-tenant organization workspaces with monthly query quotas, encrypted BYOK API keys (`cryptography.fernet` / AEAD), and `python main.py login` CLI OAuth handshake.
   - Unified `ResearchOrchestrator` service powering both the CLI and web backends, background task queue (`BackgroundTaskQueue`), Server-Sent Events (SSE) live progress streaming (`/api/stream`), FastAPI OpenAPI backend, Jinja2 HTML report template (`templates/report.html.jinja2`), and Docker Compose stack (`api`, `worker`, `redis`, `postgres`).
@@ -134,6 +138,10 @@ TAVILY_API_KEY=your_tavily_api_key
 
 # Optional: Semantic Scholar API Key (elevates rate limits)
 SEMANTIC_SCHOLAR_API_KEY=your_s2_api_key
+
+# Optional: Latency profiling (enabled by default in development) & cache toggle
+ARA_ENABLE_LATENCY_PROFILING=true
+ARA_DISABLE_CACHE=0
 ```
 
 > **Note:** ARA operates gracefully even without `SEMANTIC_SCHOLAR_API_KEY`, using autonomous web discovery fallback if rate limits are encountered.
@@ -227,11 +235,14 @@ Every research run produces five synchronized artifacts in `data/`:
 
 ## 🧪 Testing
 
-ARA includes a comprehensive test suite (**190 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, and 5-gate EVL validation:
+ARA includes a comprehensive test suite (**223 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, and 5-gate EVL validation:
 
 ```bash
-# Run entire test suite (190 tests)
+# Run entire test suite (223 tests)
 pytest
+
+# Run latency profiler, cache integration, timeout routing & bug-fix tests
+pytest tests/test_latency_profiler.py tests/test_multi_tier_cache_integration.py tests/test_timeout_routing.py tests/test_bug_fixes.py -v
 
 # Run semantic indexing & chunking tests specifically
 pytest tests/test_semantic_indexer.py -v
@@ -293,7 +304,8 @@ research-agent/
 │   ├── evidence_validator.py   # 5-Gate EVL validation & character-level quote provenance
 │   ├── evidence_sufficiency.py # Sufficiency evaluation & re-search triggers
 │   ├── database.py             # Relational + 350-word passage vector storage (SQLite / pgvector)
-│   ├── cache_manager.py        # Multi-tier SHA-256 cache (Search Queries, PDFs, Embeddings)
+│   ├── cache_manager.py        # Thread-safe MultiTierCache (Search Queries, Content/PDFs, Embeddings)
+│   ├── latency_profiler.py     # RunProfiler wall-clock timing, reconciliation & LLM observability
 │   ├── checkpoint_manager.py   # 3-phase state checkpointing & crash resumption
 │   ├── auth_manager.py         # JWT auth, multi-tenant quotas, BYOK encryption & CLI login
 │   ├── task_queue.py           # Background job worker queue & Server-Sent Events (SSE) formatter

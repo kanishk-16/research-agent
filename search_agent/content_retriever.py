@@ -7,6 +7,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List
 
+from .cache_manager import get_default_cache
+from .latency_profiler import measure_stage, measure_op, record_counter, record_unique_items
+
 
 def _compute_backoff_delay(attempt: int, base_delay: float = 0.4, max_delay: float = 6.0) -> float:
     """Compute exponential backoff delay with jitter."""
@@ -42,17 +45,19 @@ def _extract_text_from_pdf_bytes(pdf_bytes: bytes, max_pages: int = 15) -> str:
     """
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF"):
         return ""
-    try:
-        import pypdf
-        reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
-        pages_text = []
-        for page in reader.pages[:max_pages]:
-            t = page.extract_text() or ""
-            if t.strip():
-                pages_text.append(t.strip())
-        return "\n\n".join(pages_text).strip()
-    except Exception:
-        return ""
+    record_counter("pdf_downloads", 1)
+    with measure_op("pdf_download_and_parse"):
+        try:
+            import pypdf
+            reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+            pages_text = []
+            for page in reader.pages[:max_pages]:
+                t = page.extract_text() or ""
+                if t.strip():
+                    pages_text.append(t.strip())
+            return "\n\n".join(pages_text).strip()
+        except Exception:
+            return ""
 
 
 def _extract_arxiv_id(url: str) -> str:
@@ -151,7 +156,19 @@ def _fetch_fallback_content(url: str, timeout: int = 6) -> str:
 
 
 def _fetch_single_url_content(url: str, timeout: int = 6) -> str:
-    """Fetch and decode either PDF or HTML text from a single URL."""
+    """Fetch and decode either PDF or HTML text from a single URL with Tier 2 caching."""
+    cache = get_default_cache()
+    if cache is not None and url:
+        cached_pdf = cache.get_parsed_pdf(url)
+        if cached_pdf:
+            record_counter("cache_hits", 1)
+            return cached_pdf
+        cached_html = cache.get_extracted_content(url)
+        if cached_html:
+            record_counter("cache_hits", 1)
+            return cached_html
+        record_counter("cache_misses", 1)
+
     try:
         req = urllib.request.Request(
             url,
@@ -168,6 +185,8 @@ def _fetch_single_url_content(url: str, timeout: int = 6) -> str:
             if "application/pdf" in content_type or url.lower().endswith(".pdf") or raw_bytes.startswith(b"%PDF"):
                 pdf_text = _extract_text_from_pdf_bytes(raw_bytes)
                 if pdf_text:
+                    if cache is not None:
+                        cache.set_parsed_pdf(url, pdf_text)
                     return pdf_text
 
             # Handle HTML / text content
@@ -186,8 +205,12 @@ def _fetch_single_url_content(url: str, timeout: int = 6) -> str:
             clean_text = re.sub(r"\s+", " ", clean_text).strip()
 
             if clean_abs and len(clean_text) < 1000:
-                return f"Abstract: {clean_abs}\n\n{clean_text}"
-            return clean_text
+                result_text = f"Abstract: {clean_abs}\n\n{clean_text}"
+            else:
+                result_text = clean_text
+            if cache is not None and len(result_text) >= 400:
+                cache.set_extracted_content(url, result_text)
+            return result_text
     except Exception:
         return ""
 
@@ -214,7 +237,6 @@ def retrieve_selected_sources(
     with fallback retrieval via Open Access URLs, DOIs, arXiv HTML/PDF, and direct HTTP copies.
     Modifies sources in place and returns retrieval summary stats.
     """
-
     if not unique_selected_sources:
         return {
             "attempts": 0,
@@ -225,17 +247,36 @@ def retrieve_selected_sources(
             "fallbacks_used": 0
         }
 
+    with measure_stage("content_retrieval"):
+        return _retrieve_selected_sources_impl(tavily_client, unique_selected_sources)
+
+
+def _retrieve_selected_sources_impl(
+    tavily_client,
+    unique_selected_sources
+):
     # Gather URLs of unique selected sources that have a non-empty URL
     url_to_sources = {}
     urls_to_extract = []
+    reused_in_round = 0
+    duplicate_retrievals = 0
+    newly_attempted_ids = set()
 
     for source in unique_selected_sources:
+        was_already_attempted = bool(source.get("retrieval_attempted"))
         existing_status = source.get("content_status")
         existing_content = source.get("retrieved_content") or ""
         # If source already has full or partial content, preserve it and skip re-extracting
         if existing_status in ("full", "partial") and len(existing_content.strip()) >= 600:
             source["retrieval_attempted"] = True
+            if was_already_attempted:
+                reused_in_round += 1
             continue
+
+        if was_already_attempted:
+            reused_in_round += 1
+        else:
+            newly_attempted_ids.add(id(source))
 
         source["retrieval_attempted"] = True
         if not source.get("content_status"):
@@ -245,11 +286,13 @@ def retrieve_selected_sources(
         source["retrieval_error"] = None
         source["fallback_retrieval_used"] = False
 
-        url = source.get("url", "").strip()
+        url = str(source.get("url") or "").strip()
         if url:
             if url not in url_to_sources:
                 url_to_sources[url] = []
                 urls_to_extract.append(url)
+            else:
+                duplicate_retrievals += 1
             url_to_sources[url].append(source)
         else:
             source["content_status"] = "failed"
@@ -269,23 +312,42 @@ def retrieve_selected_sources(
             "fallbacks_used": 0
         }
 
-    # Perform batch extraction call
+    # Perform batch extraction call (with Tier 2 cache lookup)
     extracted_results_by_url = {}
     failed_urls_err = {}
+    cache = get_default_cache()
+    uncached_urls = []
+
+    if cache is not None:
+        for u in urls_to_extract:
+            cached_text = cache.get_extracted_content(u) or cache.get_parsed_pdf(u)
+            if cached_text:
+                extracted_results_by_url[u] = cached_text
+                record_counter("cache_hits", 1)
+            else:
+                uncached_urls.append(u)
+                record_counter("cache_misses", 1)
+    else:
+        uncached_urls = list(urls_to_extract)
 
     response = None
     last_err = None
-    for attempt in range(3):
-        try:
-            response = tavily_client.extract(
-                urls=urls_to_extract,
-                extract_depth="basic"
-            )
-            break
-        except Exception as exc:
-            last_err = str(exc)
-            if attempt < 2:
-                time.sleep(_compute_backoff_delay(attempt))
+    if uncached_urls:
+        if tavily_client is not None:
+            with measure_op("tavily_extract"):
+                for attempt in range(3):
+                    try:
+                        response = tavily_client.extract(
+                            urls=uncached_urls,
+                            extract_depth="basic"
+                        )
+                        break
+                    except Exception as exc:
+                        last_err = str(exc)
+                        if attempt < 2:
+                            time.sleep(_compute_backoff_delay(attempt))
+        else:
+            last_err = "Tavily client unavailable"
 
     if response and isinstance(response, dict):
         results = response.get("results", [])
@@ -295,19 +357,21 @@ def retrieve_selected_sources(
             url = res.get("url", "")
             raw_content = str(res.get("raw_content", "") or res.get("content", "") or "").strip()
             extracted_results_by_url[url] = raw_content
+            if cache is not None and url and len(raw_content) >= 400:
+                cache.set_extracted_content(url, raw_content)
 
         for fail in failed_results:
             url = fail.get("url", "")
             err = fail.get("error", "Extraction failed")
             failed_urls_err[url] = err
-    else:
+    elif uncached_urls:
         err_msg = last_err or "Extraction API timed out"
-        for url in urls_to_extract:
+        for url in uncached_urls:
             failed_urls_err[url] = f"Extraction API exception: {err_msg}"
 
     # Update metadata on each source with Tavily results
     for source in unique_selected_sources:
-        url = source.get("url", "").strip()
+        url = str(source.get("url") or "").strip()
         if not url:
             continue
 
@@ -335,7 +399,7 @@ def retrieve_selected_sources(
     def _fallback_one_source(source):
         local_fallbacks = 0
         current_status = source.get("content_status", "snippet_only")
-        current_len = len(source.get("retrieved_content", ""))
+        current_len = len(source.get("retrieved_content") or "")
 
         # Trigger fallback if not full, or if content is under 2000 chars
         if current_status != "full" or current_len < 2000:
@@ -347,7 +411,7 @@ def retrieve_selected_sources(
                 candidate_urls.append(oa_url)
                 
             # 2. ArXiv / ar5iv HTML5 transformations
-            src_url = source.get("url", "")
+            src_url = source.get("url") or ""
             arxiv_id = _extract_arxiv_id(src_url) or _extract_arxiv_id(oa_url or "") or _extract_arxiv_id(source.get("doi") or "")
             if arxiv_id:
                 candidate_urls.append(build_ar5iv_html_url(arxiv_id))
@@ -375,7 +439,7 @@ def retrieve_selected_sources(
             if src_url and src_url not in candidate_urls:
                 candidate_urls.append(src_url)
 
-            best_text = source.get("retrieved_content", "")
+            best_text = source.get("retrieved_content") or ""
             for cand_url in candidate_urls[:3]:
                 fallback_text = _fetch_fallback_content(cand_url, timeout=3)
                 if len(fallback_text) > max(len(best_text), 400):
@@ -413,7 +477,7 @@ def retrieve_selected_sources(
                         pass
 
             # 7. Final status reconciliation: if abstract snippet exists, never leave as failed
-            snippet_text = source.get("content", "").strip()
+            snippet_text = str(source.get("content") or "").strip()
             if source.get("content_status") == "failed" and len(snippet_text) >= 100:
                 source["content_status"] = "snippet_only"
                 source["retrieved_content"] = snippet_text
@@ -431,6 +495,29 @@ def retrieve_selected_sources(
     partials = sum(1 for s in unique_selected_sources if s.get("content_status") == "partial")
     snippet_only = sum(1 for s in unique_selected_sources if s.get("content_status") == "snippet_only")
     failures = sum(1 for s in unique_selected_sources if s.get("content_status") == "failed")
+
+    new_attempts = len(newly_attempted_ids)
+    new_successes = sum(
+        1 for s in unique_selected_sources
+        if id(s) in newly_attempted_ids and s.get("content_status") in ("full", "partial", "snippet_only")
+    )
+    new_failures = sum(
+        1 for s in unique_selected_sources
+        if id(s) in newly_attempted_ids and s.get("content_status") == "failed"
+    )
+    unique_ok_keys = [
+        str(s.get("source_id") or s.get("normalized_url") or s.get("url") or id(s))
+        for s in unique_selected_sources
+        if s.get("content_status") in ("full", "partial", "snippet_only")
+    ]
+
+    record_counter("retrieval_attempts", new_attempts)
+    record_counter("successful_retrieval_attempts", new_successes)
+    record_counter("sources_retrieved", new_successes)
+    record_counter("failed_retrievals", new_failures)
+    record_counter("duplicate_retrievals", duplicate_retrievals)
+    record_counter("sources_reused_in_targeted_rounds", reused_in_round)
+    record_unique_items("unique_successfully_retrieved_sources", unique_ok_keys)
 
     return {
         "attempts": len(unique_selected_sources),

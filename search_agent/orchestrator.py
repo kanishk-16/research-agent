@@ -18,6 +18,45 @@ from .source_ranker import print_ranking_diagnostics, rank_sources
 from .source_selector import select_sources
 from .sources import deduplicate_sources
 from .summary_generator import detect_empirical_contradictions, generate_research_summary
+from .latency_profiler import measure_stage, measure_op, record_counter, record_unique_items
+
+
+def _derive_executive_summary(
+    report_markdown: str,
+    topic: str,
+    all_findings: List[Dict[str, Any]],
+    source_count: int,
+) -> str:
+    """Derive a concise executive summary from the canonical Phase 3 synthesis markdown."""
+    text = (report_markdown or "").strip()
+    if not text:
+        return (
+            f"Synthesized {len(all_findings)} verified findings across {source_count} sources for '{topic}'."
+        )
+
+    lines = text.splitlines()
+    selected_sections: List[str] = []
+    capture = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            heading_lower = stripped.lower()
+            capture = any(
+                k in heading_lower
+                for k in ("executive summary", "unresolved", "evidence gaps", "epistemic conclusion")
+            )
+            if capture:
+                selected_sections.append(line)
+            continue
+        if capture:
+            selected_sections.append(line)
+
+    extracted = "\n".join(selected_sections).strip()
+    if extracted:
+        return extracted
+
+    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip() and not p.strip().startswith("# ")]
+    return "\n\n".join(paragraphs[:3]) if paragraphs else text[:1500]
 
 
 class ResearchOrchestrator:
@@ -96,6 +135,7 @@ class ResearchOrchestrator:
 
         while insufficient_questions and retry_attempt < self.max_retries:
             retry_attempt += 1
+            record_counter("targeted_research_rounds", 1)
             gap_entries = [
                 {
                     "question_id": sr["question_id"],
@@ -157,6 +197,15 @@ class ResearchOrchestrator:
             if verbose_diagnostics:
                 print_ranking_diagnostics(merged_ranked, all_questions, top_n=5)
 
+            record_unique_items(
+                "unique_sources_discovered",
+                [s.get("source_id") or s.get("normalized_url") or s.get("url") for s in merged_deduped],
+            )
+            record_unique_items(
+                "unique_sources_selected",
+                [s.get("source_id") or s.get("normalized_url") or s.get("url") for s in merged_selection["unique_selected_sources"]],
+            )
+
             merged_retrieval = retrieve_selected_sources(
                 self.tavily_client,
                 merged_selection["unique_selected_sources"],
@@ -168,13 +217,14 @@ class ResearchOrchestrator:
                 merged_count=len(merged_deduped),
             )
 
-            extraction_bundle = extract_research_evidence(
-                self.gemini_client,
-                research_plan,
-                merged_selection,
-                model=self.model,
-                existing_extraction_bundle=extraction_bundle,
-            )
+            with measure_stage("evidence_extraction"):
+                extraction_bundle = extract_research_evidence(
+                    self.gemini_client,
+                    research_plan,
+                    merged_selection,
+                    model=self.model,
+                    existing_extraction_bundle=extraction_bundle,
+                )
             sufficiency_results, insufficient_questions = check_all_sufficiency(
                 all_questions,
                 extraction_bundle,
@@ -263,12 +313,13 @@ class ResearchOrchestrator:
             insufficient_questions = []
         else:
             self._emit("extraction_start")
-            extraction_bundle = extract_research_evidence(
-                self.gemini_client,
-                research_plan,
-                selection_bundle,
-                model=self.model,
-            )
+            with measure_stage("evidence_extraction"):
+                extraction_bundle = extract_research_evidence(
+                    self.gemini_client,
+                    research_plan,
+                    selection_bundle,
+                    model=self.model,
+                )
             self._emit(
                 "extraction_complete",
                 extraction_bundle=extraction_bundle,
@@ -298,99 +349,136 @@ class ResearchOrchestrator:
                 )
 
         if insufficient_questions and self.max_retries > 0:
-            (
-                research_pkg,
-                selection_bundle,
-                extraction_bundle,
-                sufficiency_results,
-                insufficient_questions,
-            ) = self.execute_targeted_research_rounds(
-                topic=topic,
-                research_plan=research_plan,
-                research_pkg=research_pkg,
-                selection_bundle=selection_bundle,
-                extraction_bundle=extraction_bundle,
-                sufficiency_results=sufficiency_results,
-                insufficient_questions=insufficient_questions,
-                verbose_diagnostics=verbose_diagnostics,
-            )
-
-        self._emit("summary_start")
-        selected_sources = getattr(research_pkg, "unique_selected_sources", list(research_pkg))
-        useful_sources, _ = EvidenceValidator.filter_useful_sources(
-            selected_sources,
-            extraction_bundle.get("all_findings", []),
-        )
-        sources_for_summary = useful_sources if useful_sources else selected_sources
-        contradictions = detect_empirical_contradictions(extraction_bundle.get("all_findings", []))
-
-        try:
-            summary = generate_research_summary(
-                self.gemini_client,
-                topic,
-                sources_for_summary,
-                extraction_bundle=extraction_bundle,
-                sufficiency_results=sufficiency_results,
-                contradictions=contradictions,
-                model=self.model,
-            )
-            self._emit("summary_complete", summary=summary)
-        except Exception as summary_exc:
-            all_findings = extraction_bundle.get("all_findings", [])
-            finding_bullets = "\n".join(
-                f"- [{f.get('finding_id', 'F')}] ({f.get('stance', 'context').upper()}): {f.get('claim', '')}"
-                for f in all_findings[:10]
-            )
-            summary = (
-                f"[Synthesis temporarily unavailable — retry later. Extracted {len(all_findings)} findings across "
-                f"{len(sources_for_summary)} sources for '{topic}'.]\n\n"
-                f"**Extracted Findings Preview:**\n{finding_bullets or 'No structured findings extracted.'}"
-            )
-            self._emit("summary_warning", error=str(summary_exc), summary=summary)
-
-        evidence_artifact = build_research_evidence_output(
-            topic,
-            research_pkg,
-            extraction_bundle,
-            summary=summary,
-            sufficiency_results=sufficiency_results,
-            research_plan=research_plan,
-        )
-        if evidence_output_path:
-            save_research_evidence(evidence_artifact, evidence_output_path)
-            try:
-                from .database import ResearchDatabase
-                db = ResearchDatabase()
-                rid = db.create_run(topic=topic, status="completed", plan=research_plan, run_id=run_id)
-                db.save_sources(rid, list(research_pkg))
-                db.save_findings(rid, extraction_bundle.get("all_findings", []))
-                db.close()
-            except Exception:
-                pass
-
-        report_artifact = None
-        if synthesize_report:
-            from synthesizer.calibrated_synthesizer import CalibratedSynthesizer, save_research_report
-            from reports.html_renderer import render_html_report
-
-            synthesizer = CalibratedSynthesizer(
-                gemini_client=self.gemini_client,
-                model=self.model,
-            )
-            report_artifact = synthesizer.synthesize(
-                topic,
-                research_plan,
-                evidence_artifact,
-            )
-            save_research_report(report_artifact)
-            if html_report_path:
-                render_html_report(
-                    report_artifact=report_artifact,
-                    evidence_artifact=evidence_artifact,
+            with measure_stage("targeted_research_rounds"):
+                (
+                    research_pkg,
+                    selection_bundle,
+                    extraction_bundle,
+                    sufficiency_results,
+                    insufficient_questions,
+                ) = self.execute_targeted_research_rounds(
+                    topic=topic,
                     research_plan=research_plan,
-                    output_path=html_report_path,
-                    is_demo=False,
+                    research_pkg=research_pkg,
+                    selection_bundle=selection_bundle,
+                    extraction_bundle=extraction_bundle,
+                    sufficiency_results=sufficiency_results,
+                    insufficient_questions=insufficient_questions,
+                    verbose_diagnostics=verbose_diagnostics,
                 )
+
+        with measure_stage("contradiction_and_synthesis"):
+            self._emit("summary_start")
+            selected_sources = getattr(research_pkg, "unique_selected_sources", list(research_pkg))
+            useful_sources, _ = EvidenceValidator.filter_useful_sources(
+                selected_sources,
+                extraction_bundle.get("all_findings", []),
+            )
+            sources_for_summary = useful_sources if useful_sources else selected_sources
+            with measure_op("contradiction_detection"):
+                contradictions = detect_empirical_contradictions(extraction_bundle.get("all_findings", []))
+
+            report_artifact = None
+            if synthesize_report:
+                from synthesizer.calibrated_synthesizer import CalibratedSynthesizer, save_research_report
+                from reports.html_renderer import render_html_report
+
+                evidence_artifact = build_research_evidence_output(
+                    topic,
+                    research_pkg,
+                    extraction_bundle,
+                    summary="",
+                    sufficiency_results=sufficiency_results,
+                    research_plan=research_plan,
+                )
+                synthesizer = CalibratedSynthesizer(
+                    gemini_client=self.gemini_client,
+                    model=self.model,
+                )
+                report_artifact = synthesizer.synthesize(
+                    topic,
+                    research_plan,
+                    evidence_artifact,
+                )
+                summary = _derive_executive_summary(
+                    report_artifact.get("report_markdown", ""),
+                    topic,
+                    extraction_bundle.get("all_findings", []),
+                    len(sources_for_summary),
+                )
+                evidence_artifact["summary"] = summary
+                self._emit("summary_complete", summary=summary)
+
+                if evidence_output_path:
+                    save_research_evidence(evidence_artifact, evidence_output_path)
+                    try:
+                        from .database import ResearchDatabase
+                        db = ResearchDatabase()
+                        try:
+                            rid = db.create_run(topic=topic, status="completed", plan=research_plan, run_id=run_id)
+                            db.save_sources(rid, list(research_pkg))
+                            db.save_findings(rid, extraction_bundle.get("all_findings", []))
+                        finally:
+                            db.close()
+                    except Exception:
+                        pass
+
+                save_research_report(report_artifact)
+                if html_report_path:
+                    with measure_stage("html_report_generation"):
+                        render_html_report(
+                            report_artifact=report_artifact,
+                            evidence_artifact=evidence_artifact,
+                            research_plan=research_plan,
+                            output_path=html_report_path,
+                            is_demo=False,
+                        )
+            else:
+                try:
+                    summary = generate_research_summary(
+                        self.gemini_client,
+                        topic,
+                        sources_for_summary,
+                        extraction_bundle=extraction_bundle,
+                        sufficiency_results=sufficiency_results,
+                        contradictions=contradictions,
+                        model=self.model,
+                    )
+                    self._emit("summary_complete", summary=summary)
+                except Exception as summary_exc:
+                    all_findings = extraction_bundle.get("all_findings", [])
+                    finding_bullets = "\n".join(
+                        f"- [{f.get('finding_id', 'F')}] ({f.get('stance', 'context').upper()}): {f.get('claim', '')}"
+                        for f in all_findings[:10]
+                    )
+                    summary = (
+                        f"[Synthesis temporarily unavailable — retry later. Extracted {len(all_findings)} findings across "
+                        f"{len(sources_for_summary)} sources for '{topic}'.]\n\n"
+                        f"**Extracted Findings Preview:**\n{finding_bullets or 'No structured findings extracted.'}"
+                    )
+                    self._emit("summary_warning", error=str(summary_exc), summary=summary)
+
+                evidence_artifact = build_research_evidence_output(
+                    topic,
+                    research_pkg,
+                    extraction_bundle,
+                    summary=summary,
+                    sufficiency_results=sufficiency_results,
+                    research_plan=research_plan,
+                )
+                if evidence_output_path:
+                    save_research_evidence(evidence_artifact, evidence_output_path)
+                    try:
+                        from .database import ResearchDatabase
+                        db = ResearchDatabase()
+                        try:
+                            rid = db.create_run(topic=topic, status="completed", plan=research_plan, run_id=run_id)
+                            db.save_sources(rid, list(research_pkg))
+                            db.save_findings(rid, extraction_bundle.get("all_findings", []))
+                        finally:
+                            db.close()
+                    except Exception:
+                        pass
 
         self._emit(
             "pipeline_complete",

@@ -48,7 +48,7 @@ load_dotenv(ROOT / ".env")
 # CONFIGURATION
 # ==========================================================
 
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.5-flash"
 
 
 # ==========================================================
@@ -89,12 +89,14 @@ _state = {
 # SSE MESSAGE QUEUE
 # ==========================================================
 
-_msg_queue: queue.Queue = queue.Queue()
+_state_lock = threading.Lock()
+_subscribers_lock = threading.Lock()
+_subscribers: list = []
 
 
 def _emit(message: str, type_: str = "info", **extra):
     """
-    Push a progress event to the browser.
+    Push a progress event to all connected SSE subscribers.
     """
 
     payload = {
@@ -103,7 +105,9 @@ def _emit(message: str, type_: str = "info", **extra):
         **extra,
     }
 
-    _msg_queue.put(payload)
+    with _subscribers_lock:
+        for q in list(_subscribers):
+            q.put(payload)
 
 
 def _set_phase(phase: str):
@@ -111,7 +115,8 @@ def _set_phase(phase: str):
     Update current pipeline phase and notify frontend.
     """
 
-    _state["phase"] = phase
+    with _state_lock:
+        _state["phase"] = phase
 
     _emit(
         phase,
@@ -122,16 +127,16 @@ def _set_phase(phase: str):
 
 def _clear_message_queue():
     """
-    Remove messages belonging to a previous research run.
+    Drain messages from all connected subscriber queues before a new run.
     """
 
-    while True:
-
-        try:
-            _msg_queue.get_nowait()
-
-        except queue.Empty:
-            break
+    with _subscribers_lock:
+        for q in list(_subscribers):
+            while True:
+                try:
+                    q.get_nowait()
+                except queue.Empty:
+                    break
 
 
 # ==========================================================
@@ -249,31 +254,39 @@ def api_stream():
     """
 
     def event_stream():
+        client_queue: queue.Queue = queue.Queue()
+        with _subscribers_lock:
+            _subscribers.append(client_queue)
 
-        while True:
+        try:
+            while True:
 
-            try:
+                try:
 
-                message = _msg_queue.get(
-                    timeout=30
-                )
+                    message = client_queue.get(
+                        timeout=30
+                    )
 
-                yield (
-                    f"data: {json.dumps(message)}\n\n"
-                )
+                    yield (
+                        f"data: {json.dumps(message)}\n\n"
+                    )
 
-                if message.get("phase") in (
-                    "done",
-                    "error",
-                ):
-                    break
+                    if message.get("phase") in (
+                        "done",
+                        "error",
+                    ):
+                        break
 
-            except queue.Empty:
+                except queue.Empty:
 
-                # Keep connection alive.
-                yield (
-                    'data: {"type":"heartbeat"}\n\n'
-                )
+                    # Keep connection alive.
+                    yield (
+                        'data: {"type":"heartbeat"}\n\n'
+                    )
+        finally:
+            with _subscribers_lock:
+                if client_queue in _subscribers:
+                    _subscribers.remove(client_queue)
 
     return Response(
         event_stream(),
@@ -313,28 +326,28 @@ def api_research():
         }), 400
 
 
-    if _state["phase"] in (
-        "planning",
-        "researching",
-    ):
+    with _state_lock:
+        if _state["phase"] in (
+            "planning",
+            "researching",
+        ):
 
-        return jsonify({
-            "error": "Research already running"
-        }), 409
+            return jsonify({
+                "error": "Research already running"
+            }), 409
 
+        # ------------------------------------------------------
+        # NEW RESEARCH = CLEAN CURRENT SESSION
+        # ------------------------------------------------------
 
-    # ------------------------------------------------------
-    # NEW RESEARCH = CLEAN CURRENT SESSION
-    # ------------------------------------------------------
+        _clear_message_queue()
 
-    _clear_message_queue()
+        _state["phase"] = "planning"
+        _state["topic"] = topic
 
-    _state["phase"] = "planning"
-    _state["topic"] = topic
-
-    _state["plan"] = None
-    _state["evidence"] = None
-    _state["error"] = None
+        _state["plan"] = None
+        _state["evidence"] = None
+        _state["error"] = None
 
 
     thread = threading.Thread(
@@ -381,28 +394,28 @@ def api_plan_only():
         }), 400
 
 
-    if _state["phase"] in (
-        "planning",
-        "researching",
-    ):
+    with _state_lock:
+        if _state["phase"] in (
+            "planning",
+            "researching",
+        ):
 
-        return jsonify({
-            "error": "Research already running"
-        }), 409
+            return jsonify({
+                "error": "Research already running"
+            }), 409
 
+        # ------------------------------------------------------
+        # NEW PLAN = CLEAN CURRENT SESSION
+        # ------------------------------------------------------
 
-    # ------------------------------------------------------
-    # NEW PLAN = CLEAN CURRENT SESSION
-    # ------------------------------------------------------
+        _clear_message_queue()
 
-    _clear_message_queue()
+        _state["phase"] = "planning"
+        _state["topic"] = topic
 
-    _state["phase"] = "planning"
-    _state["topic"] = topic
-
-    _state["plan"] = None
-    _state["evidence"] = None
-    _state["error"] = None
+        _state["plan"] = None
+        _state["evidence"] = None
+        _state["error"] = None
 
 
     thread = threading.Thread(
@@ -431,6 +444,11 @@ def _run_pipeline(
     """
     Execute current AARA Phase 1 / Phase 2 pipeline.
     """
+
+    from search_agent.latency_profiler import RunProfiler
+    profiler = RunProfiler(topic=topic)
+    profiler.__enter__()
+    _exc_info = (None, None, None)
 
     try:
 
@@ -739,6 +757,8 @@ def _run_pipeline(
     # ======================================================
 
     except Exception as exc:
+        import sys
+        _exc_info = sys.exc_info()
 
         error_message = str(exc)
 
@@ -761,6 +781,9 @@ def _run_pipeline(
         import traceback
 
         traceback.print_exc()
+
+    finally:
+        profiler.__exit__(*_exc_info)
 
 
 # ==========================================================

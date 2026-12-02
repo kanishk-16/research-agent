@@ -12,8 +12,10 @@ Enforces five mandatory post-retrieval validation gates on every extracted findi
 import re
 from typing import Dict, List, Any, Tuple, Optional
 
+from .latency_profiler import measure_op, record_counter
 
-ALLOWED_STANCES = {"support", "counter", "limitation", "trade_off", "context"}
+
+ALLOWED_STANCES = {"support", "counter", "limitation", "trade_off", "mixed", "context"}
 
 STOP_WORDS = {
     "what", "which", "where", "when", "whom", "how", "does", "with", "from", "that",
@@ -462,11 +464,8 @@ class EvidenceValidator:
         if is_limitation:
             return "limitation"
 
-        raw_stance = str(finding.get("stance", "context")).strip().lower()
+        raw_stance = str(finding.get("stance") or "context").strip().lower()
         if raw_stance in ALLOWED_STANCES:
-            # Downgrade to limitation ONLY if it has limitation markers and NO counter markers
-            if raw_stance == "counter" and is_limitation and not is_counter:
-                return "limitation"
             return raw_stance
 
         return "context"
@@ -482,35 +481,37 @@ class EvidenceValidator:
         Run Gates 1 to 4 on a single candidate finding.
         Returns: (is_valid, validated_finding_dict, rejection_reasons)
         """
-        reasons = []
+        record_counter("evl_validations", 1)
+        with measure_op("evl_validation"):
+            reasons = []
 
-        # Gate 1: Question Relevance
-        rel_ok, rel_msg = cls.validate_question_relevance(finding, question)
-        if not rel_ok:
-            reasons.append(f"Gate 1 Failed: {rel_msg}")
-            return False, finding, reasons
+            # Gate 1: Question Relevance
+            rel_ok, rel_msg = cls.validate_question_relevance(finding, question)
+            if not rel_ok:
+                reasons.append(f"Gate 1 Failed: {rel_msg}")
+                return False, finding, reasons
 
-        # Gate 2: Claim Support
-        supp_ok, supp_msg = cls.validate_claim_support(finding, source_text)
-        if not supp_ok:
-            reasons.append(f"Gate 2 Failed: {supp_msg}")
-            return False, finding, reasons
+            # Gate 2: Claim Support
+            supp_ok, supp_msg = cls.validate_claim_support(finding, source_text)
+            if not supp_ok:
+                reasons.append(f"Gate 2 Failed: {supp_msg}")
+                return False, finding, reasons
 
-        # Gate 3: Quantitative Validity
-        quant_ok, clean_quant, quant_msg = cls.validate_quantitative_validity(finding, question, source_text)
-        if not quant_ok:
-            # If quantitative records failed validation, strip them rather than discarding qualitative evidence
-            clean_quant = []
+            # Gate 3: Quantitative Validity
+            quant_ok, clean_quant, quant_msg = cls.validate_quantitative_validity(finding, question, source_text)
+            if not quant_ok:
+                # If quantitative records failed validation, strip them rather than discarding qualitative evidence
+                clean_quant = []
 
-        # Gate 4: Stance Nuance Calibration
-        calibrated_stance = cls.calibrate_context_and_stance(finding, question)
+            # Gate 4: Stance Nuance Calibration
+            calibrated_stance = cls.calibrate_context_and_stance(finding, question)
 
-        validated = dict(finding)
-        validated["stance"] = calibrated_stance
-        validated["quantitative_evidence"] = clean_quant
-        validated["evl_status"] = "validated"
+            validated = dict(finding)
+            validated["stance"] = calibrated_stance
+            validated["quantitative_evidence"] = clean_quant
+            validated["evl_status"] = "validated"
 
-        return True, validated, []
+            return True, validated, []
 
     @staticmethod
     def enforce_source_independence(findings: List[dict]) -> Dict[str, Any]:
