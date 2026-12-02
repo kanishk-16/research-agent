@@ -12,6 +12,8 @@ import os
 import re
 from typing import Dict, List, Any, Optional, Tuple
 
+from search_agent.latency_profiler import measure_op, record_counter
+
 
 def calculate_epistemic_confidence(
     evidence_data: Dict[str, Any],
@@ -89,7 +91,7 @@ class CalibratedSynthesizer:
     Orchestrates Phase 3 report generation with epistemic calibration.
     """
 
-    def __init__(self, gemini_client=None, model="gemini-3.8-flash"):
+    def __init__(self, gemini_client=None, model="gemini-3.5-flash"):
         self.gemini_client = gemini_client
         self.model = model
 
@@ -119,10 +121,33 @@ class CalibratedSynthesizer:
         report_markdown = None
         if self.gemini_client is not None:
             try:
-                response = self.gemini_client.models.generate_content(
-                    model=self.model,
-                    contents=prompt,
-                )
+                gen_kwargs: Dict[str, Any] = {
+                    "model": self.model,
+                    "contents": prompt,
+                }
+                try:
+                    from google.genai import types
+                    if hasattr(types, "GenerateContentConfig"):
+                        cfg_kwargs: Dict[str, Any] = {
+                            "temperature": 0.2,
+                            "max_output_tokens": 8192,
+                        }
+                        if hasattr(types, "ThinkingConfig"):
+                            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=1024)
+                        gen_kwargs["config"] = types.GenerateContentConfig(**cfg_kwargs)
+                except Exception:
+                    pass
+
+                with measure_op("llm_synthesis"):
+                    response = self.gemini_client.models.generate_content(**gen_kwargs)
+                record_counter("llm_calls", 1)
+                if hasattr(response, "usage_metadata") and response.usage_metadata:
+                    pt = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+                    ct = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+                    tt = getattr(response.usage_metadata, "total_token_count", 0) or (pt + ct)
+                    record_counter("prompt_tokens", pt)
+                    record_counter("candidate_tokens", ct)
+                    record_counter("total_tokens", tt)
                 if response and response.text:
                     report_markdown = response.text.strip()
             except Exception as exc:
@@ -163,7 +188,7 @@ class CalibratedSynthesizer:
             findings_summary.append(f"\n### Sub-Question {qid}: {q_text}")
             for f in f_list:
                 sids = ", ".join(f.get("source_ids", []))
-                stance = f.get("stance", "context").upper()
+                stance = str(f.get("stance") or "context").upper()
                 claim = f.get("claim", "")
                 findings_summary.append(f"- [{stance}] {claim} (Cited in: {sids})")
 
@@ -229,7 +254,7 @@ REPORT STRUCTURE REQUIREMENTS:
             if findings:
                 for f in findings:
                     sids = ", ".join(f.get("source_ids", []))
-                    stance = f.get("stance", "context").capitalize()
+                    stance = str(f.get("stance") or "context").capitalize()
                     lines.append(f"- **[{stance}]** {f.get('claim')} *({sids})*")
                     for ev in f.get("evidence", []):
                         lines.append(f"  > \"{ev.get('evidence_text')}\"")
@@ -274,9 +299,14 @@ def save_research_report(report_data: Dict[str, Any], md_path="data/research_rep
     """
     Saves synthesized report artifacts.
     """
-    os.makedirs(os.path.dirname(md_path), exist_ok=True)
+    md_dir = os.path.dirname(md_path)
+    if md_dir:
+        os.makedirs(md_dir, exist_ok=True)
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(report_data.get("report_markdown", ""))
+    json_dir = os.path.dirname(json_path)
+    if json_dir:
+        os.makedirs(json_dir, exist_ok=True)
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(report_data, f, indent=2, ensure_ascii=False)
     print(f"\nPhase 3 research report saved to {md_path} and {json_path}")

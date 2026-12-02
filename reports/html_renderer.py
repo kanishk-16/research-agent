@@ -20,6 +20,8 @@ import os
 import re
 from typing import Dict, List, Any, Optional, Tuple
 
+from search_agent.latency_profiler import measure_stage
+
 
 # ==============================================================================
 # CANONICAL URL & METADATA HELPERS
@@ -360,6 +362,23 @@ def render_html_report(
     Renders the complete research report as an academic HTML artifact.
     Saves to output_path and returns the HTML string.
     """
+    with measure_stage("html_report_generation"):
+        return _render_html_report_impl(
+            report_artifact=report_artifact,
+            evidence_artifact=evidence_artifact,
+            research_plan=research_plan,
+            output_path=output_path,
+            is_demo=is_demo
+        )
+
+
+def _render_html_report_impl(
+    report_artifact: Dict[str, Any],
+    evidence_artifact: Dict[str, Any],
+    research_plan: Dict[str, Any],
+    output_path: str = "data/research_report.html",
+    is_demo: bool = False
+) -> str:
     topic = (
         report_artifact.get("topic")
         or evidence_artifact.get("topic")
@@ -459,13 +478,33 @@ def render_html_report(
             quant_records = f.get("quantitative_evidence", []) or []
             if quant_records:
                 for qrec in quant_records:
-                    metric = html.escape(str(qrec.get("metric") or "Working Memory Metric"))
-                    val = html.escape(str(qrec.get("value") or qrec.get("effect_size") or ""))
+                    metric = html.escape(str(qrec.get("metric") or "-"))
+                    raw_val = (
+                        qrec.get("experimental_score")
+                        or qrec.get("value")
+                        or qrec.get("effect_size")
+                        or ""
+                    )
+                    if not raw_val and (qrec.get("range_min") or qrec.get("range_max")):
+                        raw_val = f"{qrec.get('range_min') or ''}–{qrec.get('range_max') or ''}".strip("–")
+                    val = html.escape(str(raw_val))
                     unit = html.escape(str(qrec.get("unit") or ""))
-                    val_str = f"{val} {unit}".strip() if unit else val
-                    baseline = html.escape(str(qrec.get("baseline") or "Control baseline"))
-                    effect = html.escape(str(qrec.get("effect_size") or qrec.get("difference") or val_str))
-                    context = html.escape(str(qrec.get("context") or qrec.get("population") or "Healthy adults"))
+                    val_str = f"{val} {unit}".strip() if unit and val else (val or "-")
+                    baseline = html.escape(str(qrec.get("baseline_score") or qrec.get("baseline") or "-"))
+                    effect = html.escape(str(
+                        qrec.get("absolute_difference")
+                        or qrec.get("relative_difference")
+                        or qrec.get("multiplier")
+                        or qrec.get("effect_size")
+                        or qrec.get("difference")
+                        or val_str
+                    ))
+                    ctx_parts = [
+                        str(qrec[k]).strip()
+                        for k in ("model", "dataset", "task", "location_in_source", "context", "population")
+                        if qrec.get(k)
+                    ]
+                    context = html.escape(" | ".join(ctx_parts) if ctx_parts else "-")
 
                     # Source
                     src_links = []

@@ -21,5 +21,6 @@ evaluation_logs/
 run_output*.txt
 phase2_live_evaluation_investigation.txt
 data/research_report.html
-data/*.sqlite
+data/*.sqlite*
 data/checkpoints/
+data/metrics/

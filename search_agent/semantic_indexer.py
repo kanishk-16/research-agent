@@ -11,8 +11,12 @@ Implements:
 
 import math
 import re
+import threading
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
+
+from .cache_manager import get_default_cache
+from .latency_profiler import measure_op, record_counter
 
 
 # =====================================================================
@@ -231,11 +235,15 @@ class PorterStemmer:
         return self.b[:self.k + 1]
 
 
-_STEMMER = PorterStemmer()
+_THREAD_LOCAL = threading.local()
 
 def stem_word(word: str) -> str:
-    """Stem a single word using Porter Stemmer."""
-    return _STEMMER.stem(word)
+    """Stem a single word using a thread-local Porter Stemmer."""
+    stemmer = getattr(_THREAD_LOCAL, "stemmer", None)
+    if stemmer is None:
+        stemmer = PorterStemmer()
+        _THREAD_LOCAL.stemmer = stemmer
+    return stemmer.stem(word)
 
 def tokenize_and_preprocess(text: str) -> List[str]:
     """
@@ -327,8 +335,9 @@ EMBEDDING_MODEL = "gemini-embedding-001"
 
 def embed_texts(gemini_client, texts: List[str], model: str = EMBEDDING_MODEL) -> List[List[float]]:
     """
-    Generate dense vector embeddings for a list of texts using Google Gemini API.
-    Falls back to deterministic sparse TF-IDF vectors if offline or client is None.
+    Generate dense vector embeddings for a list of texts using Google Gemini API
+    with Tier 3 Embedding Cache. Falls back to deterministic sparse TF-IDF vectors
+    if offline or client is None.
     """
     if not texts:
         return []
@@ -337,17 +346,47 @@ def embed_texts(gemini_client, texts: List[str], model: str = EMBEDDING_MODEL) -
     bounded_texts = [str(t)[:2048] if str(t).strip() else "empty text" for t in texts]
 
     if gemini_client is not None:
+        cache = get_default_cache()
+        results: List[Optional[List[float]]] = [None] * len(bounded_texts)
+        missing_indices: List[int] = []
+        missing_texts: List[str] = []
+
+        if cache is not None:
+            for idx, txt in enumerate(bounded_texts):
+                cached_vec = cache.get_embedding(txt)
+                if cached_vec:
+                    results[idx] = cached_vec
+                    record_counter("cache_hits", 1)
+                else:
+                    missing_indices.append(idx)
+                    missing_texts.append(txt)
+                    record_counter("cache_misses", 1)
+        else:
+            missing_indices = list(range(len(bounded_texts)))
+            missing_texts = list(bounded_texts)
+
+        if not missing_texts:
+            return [r if r is not None else _generate_sparse_vector(bounded_texts[i]) for i, r in enumerate(results)]
+
         try:
-            # Batch embedding call
+            # Batch embedding call for cache misses only
             res = gemini_client.models.embed_content(
                 model=model,
-                contents=bounded_texts,
+                contents=missing_texts,
             )
-            if hasattr(res, "embeddings") and res.embeddings:
-                return [list(e.values) for e in res.embeddings]
-        except Exception as exc:
-            # If rate limited or model error, proceed to deterministic fallback
+            if hasattr(res, "embeddings") and res.embeddings and len(res.embeddings) == len(missing_texts):
+                for m_idx, emb in zip(missing_indices, res.embeddings):
+                    vec = list(emb.values)
+                    results[m_idx] = vec
+                    if cache is not None:
+                        cache.set_embedding(bounded_texts[m_idx], vec)
+                return [r if r is not None else _generate_sparse_vector(bounded_texts[i]) for i, r in enumerate(results)]
+        except Exception:
+            # If rate limited or model error, proceed to deterministic fallback for missing entries
             pass
+
+        if any(r is not None for r in results):
+            return [r if r is not None else _generate_sparse_vector(bounded_texts[i]) for i, r in enumerate(results)]
 
     # Deterministic Sparse Vector Fallback (Term-hash vectors)
     return [_generate_sparse_vector(t) for t in bounded_texts]
@@ -438,7 +477,7 @@ def prompt_specific_search(
         # Also always include papers that were explicitly marked as counter-evidence or have high existing quality
         active_candidates = [
             p for p in candidate_papers
-            if str(p.get("source_id", "")) in bm25_sorted_ids or p.get("score", 0) >= 0.8
+            if str(p.get("source_id", "")) in bm25_sorted_ids or (p.get("score") or 0) >= 0.8
         ]
         if len(active_candidates) < top_k:
             active_candidates = candidate_papers[:40]
@@ -557,7 +596,9 @@ def extract_relevant_passages(
     document_text: str,
     query_prompt: str,
     top_k: int = 5,
-    min_chars_to_chunk: int = 3000
+    min_chars_to_chunk: int = 3000,
+    chunk_size_words: int = 350,
+    overlap_words: int = 50,
 ) -> Tuple[str, List[dict]]:
     """
     Deep Passage Chunking & Re-ranking Engine:
@@ -570,7 +611,11 @@ def extract_relevant_passages(
     if not document_text or len(document_text.strip()) < min_chars_to_chunk or not query_prompt:
         return document_text, []
 
-    passages = chunk_document_into_passages(document_text, chunk_size_words=350, overlap_words=50)
+    passages = chunk_document_into_passages(
+        document_text,
+        chunk_size_words=chunk_size_words,
+        overlap_words=overlap_words,
+    )
     if len(passages) <= 2:
         return document_text, []
 
@@ -621,13 +666,16 @@ def chunk_and_filter_document(
     min_chars: int = 3000
 ) -> str:
     """Wrapper for content_retriever to extract top-k focused passages."""
-    focused_text, _ = extract_relevant_passages(
-        gemini_client=None,
-        document_text=text,
-        query_prompt=query,
-        top_k=top_k,
-        min_chars_to_chunk=min_chars
-    )
-    return focused_text or text
+    with measure_op("document_chunking"):
+        focused_text, _ = extract_relevant_passages(
+            gemini_client=None,
+            document_text=text,
+            query_prompt=query,
+            top_k=top_k,
+            min_chars_to_chunk=min_chars,
+            chunk_size_words=window_words,
+            overlap_words=overlap_words,
+        )
+        return focused_text or text
 
 

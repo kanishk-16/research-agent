@@ -8,8 +8,10 @@ sources and extracted findings using Gemini.
 
 from typing import Any, Dict, List, Optional
 
+from .latency_profiler import measure_op, record_counter
 
-DEFAULT_MODEL = "gemini-3.8-flash"
+
+DEFAULT_MODEL = "gemini-3.5-flash"
 
 
 def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -142,14 +144,24 @@ def build_research_context(
         title = source.get("title", "Unknown Title")
         url = source.get("url", "")
         source_type = source.get("source_type", "other")
-        content = source.get("content", "").strip()
+        content = str(source.get("content") or "").strip()
 
         # Bibliographic metadata if available
         meta_items = []
-        if source.get("authors"):
-            auth_list = source["authors"]
-            auth_str = ", ".join(auth_list[:2]) + (" et al." if len(auth_list) > 2 else "")
-            meta_items.append(f"Authors: {auth_str}")
+        raw_authors = source.get("authors")
+        if raw_authors:
+            if isinstance(raw_authors, str):
+                auth_list = [raw_authors]
+            elif isinstance(raw_authors, list):
+                auth_list = [
+                    (a.get("name") or str(a)) if isinstance(a, dict) else str(a)
+                    for a in raw_authors if a
+                ]
+            else:
+                auth_list = [str(raw_authors)]
+            if auth_list:
+                auth_str = ", ".join(auth_list[:2]) + (" et al." if len(auth_list) > 2 else "")
+                meta_items.append(f"Authors: {auth_str}")
         if source.get("publication_year"):
             meta_items.append(f"Year: {source['publication_year']}")
         if source.get("venue"):
@@ -179,7 +191,7 @@ def build_research_context(
             for f in all_findings[:20]:
                 fid = f.get("finding_id", "F")
                 claim = f.get("claim", "")
-                stance = f.get("stance", "context")
+                stance = str(f.get("stance") or "context")
                 srcs = ", ".join(f.get("source_ids", []))
                 f_lines.append(f"- [{fid}] ({stance.upper()}, sources: {srcs}): {claim}")
             findings_context = "\nKEY EXTRACTED FINDINGS:\n" + "\n".join(f_lines) + "\n\n"
@@ -259,10 +271,19 @@ Requirements:
 7. Write in professional, objective, academic prose (3-5 paragraphs).
 """
 
-    response = gemini_client.models.generate_content(
-        model=model,
-        contents=prompt
-    )
+    with measure_op("llm_summary"):
+        response = gemini_client.models.generate_content(
+            model=model,
+            contents=prompt
+        )
+    record_counter("llm_calls", 1)
+    if hasattr(response, "usage_metadata") and response.usage_metadata:
+        pt = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+        ct = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+        tt = getattr(response.usage_metadata, "total_token_count", 0) or (pt + ct)
+        record_counter("prompt_tokens", pt)
+        record_counter("candidate_tokens", ct)
+        record_counter("total_tokens", tt)
 
     if not response or not response.text:
         raise RuntimeError("Gemini returned an empty research summary.")

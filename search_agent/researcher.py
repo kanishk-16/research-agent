@@ -17,6 +17,8 @@ from .source_providers import (
     OpenAlexProvider,
     SemanticScholarProvider,
 )
+from .cache_manager import get_default_cache
+from .latency_profiler import measure_stage, measure_op, record_counter, record_unique_items
 
 
 MAX_RESULTS_PER_QUERY = 5
@@ -86,17 +88,30 @@ class ResearchPackage(list):
 
 
 async def _query_tavily_async(tavily_client, query_text: str):
-    """Query Tavily asynchronously with non-blocking exponential backoff with jitter."""
+    """Query Tavily asynchronously with Tier 1 cache + non-blocking exponential backoff."""
     if tavily_client is None:
         return None
+    cache = get_default_cache()
+    if cache is not None:
+        cached = cache.get_search_results("tavily", query_text)
+        if cached is not None:
+            record_counter("cache_hits", 1)
+            return cached
+        record_counter("cache_misses", 1)
+
+    record_counter("search_requests_tavily", 1)
     for search_attempt in range(3):
         try:
-            return await asyncio.to_thread(
-                tavily_client.search,
-                query=query_text,
-                search_depth="basic",
-                max_results=MAX_RESULTS_PER_QUERY,
-            )
+            with measure_op("search_tavily"):
+                res = await asyncio.to_thread(
+                    tavily_client.search,
+                    query=query_text,
+                    search_depth="basic",
+                    max_results=MAX_RESULTS_PER_QUERY,
+                )
+            if cache is not None and res:
+                cache.set_search_results("tavily", query_text, res)
+            return res
         except Exception as search_err:
             print(f"  [Warning] Tavily search attempt {search_attempt + 1} failed: {search_err}")
             if search_attempt < 2:
@@ -104,13 +119,42 @@ async def _query_tavily_async(tavily_client, query_text: str):
     return None
 
 
+def _retag_cached_academic_results(cached: list, question_id: str) -> list:
+    """Return shallow-copied cached academic results re-tagged for the current question_id."""
+    out = []
+    for item in cached:
+        if not isinstance(item, dict):
+            continue
+        copy_item = dict(item)
+        copy_item["question_id"] = question_id
+        if isinstance(item.get("discovered_by"), list) and item["discovered_by"]:
+            copy_item["discovered_by"] = [
+                {**d, "question_id": question_id} if isinstance(d, dict) else d
+                for d in item["discovered_by"]
+            ]
+        out.append(copy_item)
+    return out
+
+
 async def _query_openalex_async(openalex_provider, query_text: str, question_id: str, enabled: bool):
-    """Query OpenAlex asynchronously in a worker thread."""
+    """Query OpenAlex asynchronously with Tier 1 cache."""
     if not enabled or openalex_provider is None:
         return []
+    cache = get_default_cache()
+    if cache is not None:
+        cached = cache.get_search_results("openalex", query_text)
+        if cached is not None:
+            record_counter("cache_hits", 1)
+            return _retag_cached_academic_results(cached, question_id)
+        record_counter("cache_misses", 1)
+
+    record_counter("search_requests_openalex", 1)
     try:
-        res = await asyncio.to_thread(openalex_provider.search, query_text, question_id=question_id)
+        with measure_op("search_openalex"):
+            res = await asyncio.to_thread(openalex_provider.search, query_text, question_id=question_id)
         if res:
+            if cache is not None:
+                cache.set_search_results("openalex", query_text, res)
             print(f"  OpenAlex: {len(res)} academic candidates for {question_id}")
         return res or []
     except Exception as exc:
@@ -119,12 +163,24 @@ async def _query_openalex_async(openalex_provider, query_text: str, question_id:
 
 
 async def _query_semantic_scholar_async(semantic_scholar_provider, query_text: str, question_id: str, enabled: bool):
-    """Query Semantic Scholar asynchronously in a worker thread."""
+    """Query Semantic Scholar asynchronously with Tier 1 cache."""
     if not enabled or semantic_scholar_provider is None:
         return []
+    cache = get_default_cache()
+    if cache is not None:
+        cached = cache.get_search_results("semantic_scholar", query_text)
+        if cached is not None:
+            record_counter("cache_hits", 1)
+            return _retag_cached_academic_results(cached, question_id)
+        record_counter("cache_misses", 1)
+
+    record_counter("search_requests_semantic_scholar", 1)
     try:
-        res = await asyncio.to_thread(semantic_scholar_provider.search, query_text, question_id=question_id)
+        with measure_op("search_semantic_scholar"):
+            res = await asyncio.to_thread(semantic_scholar_provider.search, query_text, question_id=question_id)
         if res:
+            if cache is not None:
+                cache.set_search_results("semantic_scholar", query_text, res)
             print(f"  Semantic Scholar: {len(res)} academic candidates for {question_id}")
         return res or []
     except Exception as exc:
@@ -257,12 +313,13 @@ async def run_research_async(
     max_search_rounds = stopping_criteria.get("maximum_search_rounds")
 
     # 1. Resolve query lists for all sub-questions concurrently
-    resolved_questions = await asyncio.gather(
-        *[
-            _resolve_question_queries_async(idx, q, legacy_topic_search, gemini_client, research_plan)
-            for idx, q in enumerate(research_questions, start=1)
-        ]
-    )
+    with measure_op("query_generation"):
+        resolved_questions = await asyncio.gather(
+            *[
+                _resolve_question_queries_async(idx, q, legacy_topic_search, gemini_client, research_plan)
+                for idx, q in enumerate(research_questions, start=1)
+            ]
+        )
 
     # 2. Build flat list of query tasks respecting per-question and total query budgets
     scheduled_specs = []
@@ -293,18 +350,19 @@ async def run_research_async(
 
     # 3. Execute all queries across Tavily, OpenAlex, and Semantic Scholar concurrently via asyncio.gather()
     semaphore = asyncio.Semaphore(max_concurrency)
-    bundle_outputs = await asyncio.gather(
-        *[
-            _execute_single_query_bundle_async(
-                spec,
-                tavily_client,
-                openalex_provider,
-                semantic_scholar_provider,
-                semaphore,
-            )
-            for spec in scheduled_specs
-        ]
-    )
+    with measure_stage("multi_provider_search"):
+        bundle_outputs = await asyncio.gather(
+            *[
+                _execute_single_query_bundle_async(
+                    spec,
+                    tavily_client,
+                    openalex_provider,
+                    semantic_scholar_provider,
+                    semaphore,
+                )
+                for spec in scheduled_specs
+            ]
+        )
 
     # 4. Assemble results in deterministic scheduled order
     all_results = []
@@ -329,24 +387,41 @@ async def run_research_async(
             all_results.extend(out["s2_sources"])
 
     candidate_count = len(all_results)
-    unique_results = deduplicate_sources(all_results)
+    with measure_stage("deduplication_and_ranking"):
+        unique_results = deduplicate_sources(all_results)
+
+        source_policy = research_plan.get("source_policy") if isinstance(research_plan, dict) else None
+        ranked_sources = rank_sources(
+            unique_results,
+            research_questions,
+            source_policy=source_policy
+        )
+
+        selection_bundle = select_sources(
+            research_questions,
+            ranked_sources
+        )
+        unique_selected = selection_bundle["unique_selected_sources"]
+
+    record_counter("sources_discovered", candidate_count)
+    record_counter("sources_selected", len(unique_selected))
+    record_unique_items(
+        "unique_sources_discovered",
+        [s.get("source_id") or s.get("normalized_url") or s.get("url") for s in unique_results],
+    )
+    record_unique_items(
+        "unique_sources_selected",
+        [s.get("source_id") or s.get("normalized_url") or s.get("url") for s in unique_selected],
+    )
+    total_per_q = sum(
+        len(q_data.get("selected_sources", []))
+        for q_data in selection_bundle.get("per_question_selection", {}).values()
+    )
+    record_counter("sources_reused_across_questions", max(0, total_per_q - len(unique_selected)))
 
     print(f"\nCandidate sources: {candidate_count}")
     print(f"Unique sources: {len(unique_results)}")
     print(f"Duplicates merged: {candidate_count - len(unique_results)}")
-
-    source_policy = research_plan.get("source_policy") if isinstance(research_plan, dict) else None
-    ranked_sources = rank_sources(
-        unique_results,
-        research_questions,
-        source_policy=source_policy
-    )
-
-    selection_bundle = select_sources(
-        research_questions,
-        ranked_sources
-    )
-    unique_selected = selection_bundle["unique_selected_sources"]
     print(f"\nSelected unique sources for retrieval: {len(unique_selected)}")
 
     retrieval_stats = await asyncio.to_thread(
@@ -419,9 +494,9 @@ async def run_targeted_research_async(
     research_questions = []
     query_map = {}
 
-    for entry in targeted_questions:
+    for question_index, entry in enumerate(targeted_questions, start=1):
         question = entry.get("question", {})
-        qid = str(question.get("id", "")).strip().upper()
+        qid = str(question.get("id") or f"Q{question_index}").strip().upper()
         research_questions.append(question)
         query_map[qid] = entry.get("targeted_queries", [])
 

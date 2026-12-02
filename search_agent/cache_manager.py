@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
 import time
 from typing import Any, List, Optional
 
@@ -34,44 +35,52 @@ class MultiTierCache:
 
     def __init__(self, cache_db_path: str = "data/ara_cache.sqlite"):
         self.cache_db_path = cache_db_path
+        self._lock = threading.Lock()
         if cache_db_path != ":memory:":
             dirname = os.path.dirname(cache_db_path)
             if dirname:
                 os.makedirs(dirname, exist_ok=True)
         self._conn = sqlite3.connect(cache_db_path, check_same_thread=False)
+        if cache_db_path != ":memory:":
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL;")
+            except sqlite3.Error:
+                pass
         self._init_tables()
 
     def _init_tables(self) -> None:
-        self._conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS cache_entries (
-                tier TEXT NOT NULL,
-                cache_key TEXT NOT NULL,
-                value_json TEXT NOT NULL,
-                expires_at REAL NOT NULL,
-                created_at REAL NOT NULL,
-                PRIMARY KEY (tier, cache_key)
+        with self._lock:
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS cache_entries (
+                    tier TEXT NOT NULL,
+                    cache_key TEXT NOT NULL,
+                    value_json TEXT NOT NULL,
+                    expires_at REAL NOT NULL,
+                    created_at REAL NOT NULL,
+                    PRIMARY KEY (tier, cache_key)
+                )
+                """
             )
-            """
-        )
-        self._conn.commit()
+            self._conn.commit()
 
     def _get(self, tier: str, cache_key: str) -> Optional[Any]:
         now = time.time()
-        row = self._conn.execute(
-            "SELECT value_json, expires_at FROM cache_entries WHERE tier = ? AND cache_key = ?",
-            (tier, cache_key),
-        ).fetchone()
-        if not row:
-            return None
-        value_json, expires_at = row
-        if expires_at < now:
-            self._conn.execute(
-                "DELETE FROM cache_entries WHERE tier = ? AND cache_key = ?",
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT value_json, expires_at FROM cache_entries WHERE tier = ? AND cache_key = ?",
                 (tier, cache_key),
-            )
-            self._conn.commit()
-            return None
+            ).fetchone()
+            if not row:
+                return None
+            value_json, expires_at = row
+            if expires_at < now:
+                self._conn.execute(
+                    "DELETE FROM cache_entries WHERE tier = ? AND cache_key = ?",
+                    (tier, cache_key),
+                )
+                self._conn.commit()
+                return None
         try:
             return json.loads(value_json)
         except Exception:
@@ -80,14 +89,16 @@ class MultiTierCache:
     def _set(self, tier: str, cache_key: str, value: Any, ttl_seconds: float) -> str:
         now = time.time()
         expires_at = now + float(ttl_seconds)
-        self._conn.execute(
-            """
-            INSERT OR REPLACE INTO cache_entries (tier, cache_key, value_json, expires_at, created_at)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (tier, cache_key, json.dumps(value), expires_at, now),
-        )
-        self._conn.commit()
+        serialized = json.dumps(value)
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO cache_entries (tier, cache_key, value_json, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (tier, cache_key, serialized, expires_at, now),
+            )
+            self._conn.commit()
         return cache_key
 
     # ------------------------------------------------------------------
@@ -151,5 +162,37 @@ class MultiTierCache:
         key = self.embedding_cache_key(passage_text)
         return self._set("embedding", key, list(vector), ttl_seconds)
 
+    def get_extracted_content(self, url: str) -> Optional[str]:
+        key = compute_sha256_key(str(url or "").strip().lower())
+        return self._get("extracted_content", key)
+
+    def set_extracted_content(
+        self,
+        url: str,
+        content: str,
+        ttl_seconds: float = 14 * 86400,
+    ) -> str:
+        key = compute_sha256_key(str(url or "").strip().lower())
+        return self._set("extracted_content", key, content, ttl_seconds)
+
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
+
+
+_DEFAULT_CACHE: Optional[MultiTierCache] = None
+_DEFAULT_CACHE_LOCK = threading.Lock()
+
+
+def get_default_cache() -> Optional[MultiTierCache]:
+    """Return the process-wide MultiTierCache singleton (disabled under pytest or ARA_DISABLE_CACHE=1)."""
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return None
+    if str(os.getenv("ARA_DISABLE_CACHE", "")).strip().lower() in ("1", "true", "yes"):
+        return None
+    global _DEFAULT_CACHE
+    if _DEFAULT_CACHE is None:
+        with _DEFAULT_CACHE_LOCK:
+            if _DEFAULT_CACHE is None:
+                _DEFAULT_CACHE = MultiTierCache()
+    return _DEFAULT_CACHE

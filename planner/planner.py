@@ -2,6 +2,8 @@ import json
 
 from google.genai import types
 
+from search_agent.latency_profiler import measure_stage, measure_op, record_counter
+
 from .prompt import build_planner_prompt
 from .schema import build_planner_schema
 
@@ -14,6 +16,7 @@ def create_research_plan(
     client,
     model,
     topic,
+    _allow_stronger_retry: bool = True,
 ):
     """
     Create a machine-executable research plan.
@@ -76,20 +79,31 @@ def create_research_plan(
     # ======================================================
 
     try:
-        response = client.models.generate_content(
-            model=model,
-            contents=prompt,
+        with measure_stage("planning"), measure_op("llm_planning"):
+            response = client.models.generate_content(
+                model=model,
+                contents=prompt,
 
-            config=types.GenerateContentConfig(
-                temperature=0.1,
+                config=types.GenerateContentConfig(
+                    temperature=0.1,
 
-                response_mime_type=(
-                    "application/json"
+                    response_mime_type=(
+                        "application/json"
+                    ),
+
+                    response_schema=response_schema,
                 ),
+            )
+        record_counter("llm_calls", 1)
+        if hasattr(response, "usage_metadata") and response.usage_metadata:
+            pt = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
+            ct = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
+            tt = getattr(response.usage_metadata, "total_token_count", 0) or (pt + ct)
+            record_counter("prompt_tokens", pt)
+            record_counter("candidate_tokens", ct)
+            record_counter("total_tokens", tt)
 
-                response_schema=response_schema,
-            ),
-        )
+        response_text = response.text
 
     except Exception as exc:
         raise RuntimeError(
@@ -101,12 +115,12 @@ def create_research_plan(
     # 5. CHECK RESPONSE
     # ======================================================
 
-    if not response.text:
+    if not response_text:
         raise RuntimeError(
             "Planner Agent returned an empty response."
         )
 
-    raw_output = response.text.strip()
+    raw_output = response_text.strip()
 
     # ======================================================
     # 6. PARSE JSON
@@ -118,6 +132,8 @@ def create_research_plan(
         )
 
     except json.JSONDecodeError as exc:
+        if _allow_stronger_retry and model != "gemini-3.6-flash":
+            return create_research_plan(client, "gemini-3.6-flash", topic, _allow_stronger_retry=False)
         raise RuntimeError(
             "Planner Agent did not return "
             "valid JSON.\n\n"
@@ -136,6 +152,8 @@ def create_research_plan(
         )
 
     except Exception as exc:
+        if _allow_stronger_retry and model != "gemini-3.6-flash":
+            return create_research_plan(client, "gemini-3.6-flash", topic, _allow_stronger_retry=False)
         formatted_plan = json.dumps(
             plan,
             indent=2,

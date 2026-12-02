@@ -1,6 +1,7 @@
 import re
 from .sources import is_primary_source_type, is_peer_reviewed_type
 from .evidence_validator import EvidenceValidator
+from .latency_profiler import measure_stage
 
 
 def _count_primary_sources(selected_sources):
@@ -96,10 +97,11 @@ def evaluate_evidence_sufficiency(
     useful_source_count = len(useful_sources_for_question) if useful_sources_for_question else len(useful_sources)
     idle_source_count = max(0, selected_source_count - len(useful_sources))
 
-    successful_retrieval_count = sum(
-        1 for src, _ in selected_sources
-        if str(src.get("content_status", "") or "").lower() in ("full", "partial")
-    )
+    successful_retrieval_count = 0
+    for item in selected_sources:
+        src = item[0] if isinstance(item, (tuple, list)) and item else item
+        if isinstance(src, dict) and str(src.get("content_status", "") or "").lower() in ("full", "partial"):
+            successful_retrieval_count += 1
 
     support_count = sum(1 for f in extraction_findings if f.get("stance") == "support")
     counter_count = sum(1 for f in extraction_findings if f.get("stance") == "counter")
@@ -417,30 +419,30 @@ def check_all_sufficiency(questions, extraction_bundle, selection_bundle):
       - results: list of sufficiency dicts, one per question
       - insufficient_questions: list of (question, sufficiency_result) tuples
     """
+    with measure_stage("sufficiency_evaluation"):
+        results = []
+        insufficient_questions = []
 
-    results = []
-    insufficient_questions = []
+        questions_by_id = {
+            str(q.get("id", "")).strip().upper(): q
+            for q in questions
+        }
 
-    questions_by_id = {
-        str(q.get("id", "")).strip().upper(): q
-        for q in questions
-    }
+        extracted_questions = extraction_bundle.get("questions", [])
 
-    extracted_questions = extraction_bundle.get("questions", [])
+        for eq in extracted_questions:
+            qid = str(eq.get("question_id", "")).strip().upper()
+            question = questions_by_id.get(qid)
+            if question is None:
+                continue
 
-    for eq in extracted_questions:
-        qid = str(eq.get("question_id", "")).strip().upper()
-        question = questions_by_id.get(qid)
-        if question is None:
-            continue
+            findings = eq.get("findings", [])
+            sufficiency = evaluate_evidence_sufficiency(
+                question, findings, selection_bundle
+            )
+            results.append(sufficiency)
 
-        findings = eq.get("findings", [])
-        sufficiency = evaluate_evidence_sufficiency(
-            question, findings, selection_bundle
-        )
-        results.append(sufficiency)
+            if not sufficiency["sufficient"]:
+                insufficient_questions.append((question, sufficiency))
 
-        if not sufficiency["sufficient"]:
-            insufficient_questions.append((question, sufficiency))
-
-    return results, insufficient_questions
+        return results, insufficient_questions

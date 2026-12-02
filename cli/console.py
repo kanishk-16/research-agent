@@ -7,6 +7,7 @@ Provides the primary interface between the research engine and the terminal UI.
 
 import os
 import sys
+import threading
 from typing import List, Dict, Any, Optional
 
 from rich.console import Console
@@ -153,16 +154,19 @@ class ARAConsole:
         fallback: str = ""
     ) -> None:
         """Display clean provider issue warning (debounced to avoid repetitive alert spam)."""
-        cache_key = f"{provider_name}:{issue}"
-        if cache_key in self._warned_providers:
-            return
-        self._warned_providers.add(cache_key)
-        was_spinning = self.progress._active_status is not None
-        last_msg = getattr(self.progress, "_last_message", None)
-        self.progress.stop_spinner()
-        self.console.print(render_provider_warning(provider_name, issue, fallback))
-        if was_spinning and last_msg:
-            self.progress.start_spinner(last_msg)
+        if not hasattr(self, "_warning_lock"):
+            self._warning_lock = threading.Lock()
+        with self._warning_lock:
+            cache_key = f"{provider_name}:{issue}"
+            if cache_key in self._warned_providers:
+                return
+            self._warned_providers.add(cache_key)
+            was_spinning = self.progress._active_status is not None
+            last_msg = getattr(self.progress, "_last_message", None)
+            self.progress.stop_spinner()
+            self.console.print(render_provider_warning(provider_name, issue, fallback))
+            if was_spinning and last_msg:
+                self.progress.start_spinner(last_msg)
 
     def show_final_screen(
         self,

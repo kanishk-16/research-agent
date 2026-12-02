@@ -30,6 +30,7 @@ from search_agent.evidence_sufficiency import (
     check_all_sufficiency,
     generate_targeted_queries,
 )
+from search_agent.latency_profiler import RunProfiler, record_llm_request
 
 # ==========================================================
 # WINDOWS / TERMINAL UTF-8 SUPPORT
@@ -51,7 +52,7 @@ if hasattr(sys.stderr, "reconfigure"):
 # CONFIGURATION
 # ==========================================================
 
-MODEL = "gemini-3.8-flash"
+MODEL = "gemini-3.5-flash"
 
 SEARCH_DEPTH = "advanced"
 
@@ -71,14 +72,17 @@ SUB_SEPARATOR = "-" * 70
 from dataclasses import dataclass, field
 import inspect
 import random
+import threading
 import time
 
+import re
+
 FALLBACK_MODELS = [
+    "gemini-3.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
     "gemini-3.8-flash",
     "gemini-3.7-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
 ]
 
@@ -86,27 +90,27 @@ _ALLOWED_FREE_TIER_MODELS = set(FALLBACK_MODELS)
 
 CHAINS = {
     "planner": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash",
         "gemini-3.8-flash",
         "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
-        "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
     ],
     "extractor": [
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash",
         "gemini-3.8-flash",
         "gemini-3.7-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash",
     ],
     "synth": [
-        "gemini-3.8-flash",
-        "gemini-3.7-flash",
-        "gemini-3.6-flash",
         "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
         "gemini-3.1-flash-lite",
     ],
 }
@@ -118,23 +122,46 @@ class Breaker:
     cooldown: float = 60.0
     fails: dict = field(default_factory=dict)
     open_until: dict = field(default_factory=dict)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
     def available(self, m: str) -> bool:
-        return time.time() >= self.open_until.get(m, 0.0)
+        with self._lock:
+            return time.time() >= self.open_until.get(m, 0.0)
 
     def record_fail(self, m: str, permanent: bool = False):
-        if permanent:
-            self.open_until[m] = float("inf")
-            self.fails[m] = 0
-            return
-        self.fails[m] = self.fails.get(m, 0) + 1
-        if self.fails[m] >= self.fail_threshold:
-            self.open_until[m] = time.time() + self.cooldown
-            self.fails[m] = 0
+        with self._lock:
+            if permanent:
+                self.open_until[m] = float("inf")
+                self.fails[m] = 0
+                return
+            self.fails[m] = self.fails.get(m, 0) + 1
+            if self.fails[m] >= self.fail_threshold:
+                self.open_until[m] = time.time() + self.cooldown
+                self.fails[m] = 0
 
     def record_ok(self, m: str):
-        self.fails[m] = 0
-        self.open_until.pop(m, None)
+        with self._lock:
+            self.fails[m] = 0
+            self.open_until.pop(m, None)
+
+    def clear_temporary(self, models) -> None:
+        with self._lock:
+            if not any(time.time() >= self.open_until.get(m, 0.0) for m in models):
+                for m in models:
+                    if self.open_until.get(m, 0.0) != float("inf"):
+                        self.open_until.pop(m, None)
+
+    def all_permanently_disabled(self, models) -> bool:
+        with self._lock:
+            return all(self.open_until.get(m, 0.0) == float("inf") for m in models)
+
+
+class _TransientRouteError(RuntimeError):
+    """Raised when a model chain is temporarily overloaded."""
+
+
+class _RouteTimeoutError(TimeoutError):
+    """Raised when a routing round hits its deadline."""
 
 
 # Module-level circuit breaker shared by planner, extractor, critic, verifier, and synthesizer
@@ -145,13 +172,22 @@ def classify(e: Exception) -> str:
     """
     Classify model exceptions into:
     - 'skip': model retired (404), permanent zero-quota (limit: 0), or unsupported feature
-    - 'retry': transient server overload (503, 500, 504) or rate limit (429 with retry delay)
+    - 'timeout': TimeoutError, DEADLINE_EXCEEDED, HTTP 504, or SDK read/connect timeout
+    - 'rate_limit': HTTP 429 / RESOURCE_EXHAUSTED
+    - 'retry': transient server overload (503, 500) or connection errors
     - 'fatal': bad request or auth/config errors (400, 401, 403)
     """
+    if isinstance(e, TimeoutError) or "timeout" in type(e).__name__.lower():
+        return "timeout"
     s = str(e)
-    if any(c in s for c in ("404", "NOT_FOUND")) or "limit: 0" in s:
+    s_lower = s.lower()
+    if any(c in s for c in ("404", "NOT_FOUND")) or "limit: 0" in s_lower:
         return "skip"
-    if any(
+    if any(c in s_lower for c in ("504", "deadline_exceeded", "timed out", "timeout")):
+        return "timeout"
+    if any(c in s for c in ("429", "RESOURCE_EXHAUSTED")):
+        return "rate_limit"
+    if isinstance(e, (ConnectionError, OSError)) or any(
         c in s
         for c in (
             "503",
@@ -159,43 +195,178 @@ def classify(e: Exception) -> str:
             "overloaded",
             "500",
             "INTERNAL",
-            "504",
-            "DEADLINE_EXCEEDED",
-            "429",
-            "RESOURCE_EXHAUSTED",
+            "Connection",
         )
     ):
         return "retry"
     return "fatal"
 
 
-def route(models, call, retries: int = 1, deadline: float = 60.0):
+def _extract_retry_after_seconds(e: Exception) -> float:
+    """Parse Retry-After seconds from rate-limit error text if present."""
+    match = re.search(r"retry[-_\s]*(?:after|in)?\s*[:=]?\s*(\d+(?:\.\d+)?)\s*s?", str(e), re.IGNORECASE)
+    if match:
+        try:
+            return max(0.0, float(match.group(1)))
+        except ValueError:
+            return 0.0
+    return 0.0
+
+
+def route(
+    models,
+    call,
+    retries: int = 1,
+    deadline: float = 60.0,
+    requested_model: str = "",
+    role: str = "unknown",
+    failed_models: list = None,
+):
     """
     Route an LLM call across a role-specific model chain with circuit breaker,
-    error classification, brief per-model retry + jitter, and a per-round deadline.
+    error classification, immediate timeout fallback, bounded per-model retry + jitter,
+    and strict wall-clock per-round deadline enforcement.
     """
-    start, last = time.time(), None
+    start, last = time.monotonic(), None
+    total_attempts = 0
+    fallback_reason = None
+    req_model = requested_model or (models[0] if models else "unknown")
+
     for m in models:
         if not breaker.available(m):
             continue
         for attempt in range(retries + 1):
-            if time.time() - start > deadline:
-                raise TimeoutError(f"Deadline ({deadline}s) hit. Last error: {last}")
+            remaining = deadline - (time.monotonic() - start)
+            if remaining <= 0:
+                raise _RouteTimeoutError(f"Deadline ({deadline}s) hit. Last error: {last}")
+            total_attempts += 1
+            t0 = time.perf_counter()
             try:
                 out = call(m)
+                dur = time.perf_counter() - t0
                 breaker.record_ok(m)
+                pt = ct = tt = 0
+                if hasattr(out, "usage_metadata") and out.usage_metadata:
+                    pt = getattr(out.usage_metadata, "prompt_token_count", 0) or 0
+                    ct = getattr(out.usage_metadata, "candidates_token_count", 0) or 0
+                    tt = getattr(out.usage_metadata, "total_token_count", 0) or (pt + ct)
+                record_llm_request(
+                    requested_model=req_model,
+                    actual_model=m,
+                    role=role,
+                    duration_seconds=dur,
+                    attempt=attempt + 1,
+                    total_attempts=total_attempts,
+                    success=True,
+                    fallback_reason=fallback_reason,
+                    prompt_tokens=pt,
+                    candidate_tokens=ct,
+                    total_tokens=tt,
+                )
                 return out
             except Exception as e:
+                dur = time.perf_counter() - t0
                 last, kind = e, classify(e)
+                exc_str = f"{type(e).__name__}: {str(e)[:200]}"
+                backoff = 0.0
                 if kind == "fatal":
+                    record_llm_request(
+                        requested_model=req_model,
+                        actual_model=m,
+                        role=role,
+                        duration_seconds=dur,
+                        attempt=attempt + 1,
+                        total_attempts=total_attempts,
+                        success=False,
+                        error_category=kind,
+                        exception=exc_str,
+                        fallback_reason=fallback_reason,
+                    )
                     raise
                 if kind == "skip":
                     breaker.record_fail(m, permanent=True)
+                    if failed_models is not None and m not in failed_models:
+                        failed_models.append(m)
+                    fallback_reason = f"skip:{m}"
+                    record_llm_request(
+                        requested_model=req_model,
+                        actual_model=m,
+                        role=role,
+                        duration_seconds=dur,
+                        attempt=attempt + 1,
+                        total_attempts=total_attempts,
+                        success=False,
+                        error_category=kind,
+                        exception=exc_str,
+                        fallback_reason=fallback_reason,
+                    )
                     break
+
                 breaker.record_fail(m)
-                if attempt < retries:
-                    time.sleep(min(2 ** attempt + random.random(), 8.0))
-    raise RuntimeError(
+                if kind == "timeout":
+                    if failed_models is not None and m not in failed_models:
+                        failed_models.append(m)
+                    fallback_reason = f"timeout:{m}"
+                    record_llm_request(
+                        requested_model=req_model,
+                        actual_model=m,
+                        role=role,
+                        duration_seconds=dur,
+                        attempt=attempt + 1,
+                        total_attempts=total_attempts,
+                        success=False,
+                        error_category=kind,
+                        exception=exc_str,
+                        fallback_reason=fallback_reason,
+                    )
+                    break
+
+                remaining_after = deadline - (time.monotonic() - start)
+                if kind == "rate_limit":
+                    retry_after = _extract_retry_after_seconds(e)
+                    if attempt < retries and 0.0 < retry_after <= min(10.0, remaining_after - 1.0):
+                        backoff = retry_after
+                    else:
+                        if failed_models is not None and m not in failed_models:
+                            failed_models.append(m)
+                        fallback_reason = f"rate_limit:{m}"
+                        record_llm_request(
+                            requested_model=req_model,
+                            actual_model=m,
+                            role=role,
+                            duration_seconds=dur,
+                            attempt=attempt + 1,
+                            total_attempts=total_attempts,
+                            success=False,
+                            error_category=kind,
+                            exception=exc_str,
+                            fallback_reason=fallback_reason,
+                        )
+                        break
+                elif attempt < retries and remaining_after > 1.0:
+                    backoff = min(0.5 * (2 ** attempt) + random.uniform(0.0, 0.4), 2.5, max(0.0, remaining_after - 0.5))
+                else:
+                    if failed_models is not None and m not in failed_models:
+                        failed_models.append(m)
+                    fallback_reason = f"{kind}:{m}"
+
+                record_llm_request(
+                    requested_model=req_model,
+                    actual_model=m,
+                    role=role,
+                    duration_seconds=dur,
+                    attempt=attempt + 1,
+                    total_attempts=total_attempts,
+                    success=False,
+                    error_category=kind,
+                    exception=exc_str,
+                    fallback_reason=fallback_reason,
+                    backoff_seconds=backoff,
+                )
+                if backoff > 0:
+                    time.sleep(backoff)
+
+    raise _TransientRouteError(
         f"Provider overloaded across all fallback models ({', '.join(models)}). "
         f"Please try again in a few minutes. Last error: {last}"
     ) from last
@@ -207,32 +378,63 @@ def route_patient(
     retries: int = 1,
     round_deadline: float = 60.0,
     total_deadline: float = 180.0,
-    wait: float = 20.0,
+    wait: float = 10.0,
+    requested_model: str = "",
+    role: str = "unknown",
 ):
     """
-    Interactive patient router: if an entire model family experiences a simultaneous
-    503 spike, pause for `wait` seconds (growing 1.5x up to 45s), clear temporary
-    cooldowns, and retry the chain up to `total_deadline` seconds total.
+    Interactive patient router: preserves circuit-breaker failure state and rotates
+    failed models to the back of subsequent rounds up to `total_deadline` seconds total.
     """
-    start = time.time()
+    start = time.monotonic()
     current_wait = float(wait)
+    failed_in_operation: list = []
+
     while True:
-        # Ensure temporary cooldowns don't block the entire chain at the start of a patient round
-        if not any(breaker.available(m) for m in models):
-            for m in models:
-                if breaker.open_until.get(m, 0.0) != float("inf"):
-                    breaker.open_until.pop(m, None)
+        if breaker.all_permanently_disabled(models):
+            raise RuntimeError(
+                f"All models in chain ({', '.join(models)}) are permanently unavailable or out of quota."
+            )
+
+        # Rotate previously failed models to the end so subsequent rounds try healthier models first
+        round_models = [m for m in models if m not in failed_in_operation] + [
+            m for m in failed_in_operation if m in models
+        ]
+        if not any(breaker.available(m) for m in round_models):
+            breaker.clear_temporary(round_models)
+
+        elapsed = time.monotonic() - start
+        remaining_total = total_deadline - elapsed
+        if remaining_total <= 0:
+            raise RuntimeError(
+                "Provider overloaded (503 high demand across all Gemini Flash models). "
+                "Please try again in a few minutes or add a secondary provider."
+            )
+
+        effective_round_deadline = min(float(round_deadline), remaining_total)
         try:
-            return route(models, call, retries=retries, deadline=round_deadline)
-        except (RuntimeError, TimeoutError) as e:
-            if time.time() - start + current_wait > total_deadline:
+            return route(
+                round_models,
+                call,
+                retries=retries,
+                deadline=effective_round_deadline,
+                requested_model=requested_model or (models[0] if models else ""),
+                role=role,
+                failed_models=failed_in_operation,
+            )
+        except (_TransientRouteError, _RouteTimeoutError) as e:
+            if breaker.all_permanently_disabled(models):
+                raise RuntimeError(
+                    f"All models in chain ({', '.join(models)}) are permanently unavailable or out of quota."
+                ) from e
+            if time.monotonic() - start + current_wait > total_deadline:
                 raise RuntimeError(
                     "Provider overloaded (503 high demand across all Gemini Flash models). "
                     "Please try again in a few minutes or add a secondary provider."
                 ) from e
             print(f"All models busy, retrying in {int(current_wait)}s...")
             time.sleep(current_wait)
-            current_wait = min(current_wait * 1.5, 45.0)
+            current_wait = min(current_wait * 1.5, 30.0)
 
 
 def _infer_caller_role(explicit_role=None) -> str:
@@ -257,17 +459,21 @@ class _DualModeModels:
         self._std = std_client
         self._vertex = vertex_client
         self._active = std_client
+        self._lock = threading.Lock()
 
     def _call_single(self, *args, **kwargs):
+        with self._lock:
+            active = self._active
         try:
-            return self._active.models.generate_content(*args, **kwargs)
+            return active.models.generate_content(*args, **kwargs)
         except Exception as err1:
             err1_str = str(err1)
             if any(k in err1_str for k in ("400", "401", "403", "API_KEY_INVALID", "PERMISSION_DENIED", "INVALID_ARGUMENT")):
-                alt = self._vertex if self._active is self._std else self._std
+                alt = self._vertex if active is self._std else self._std
                 try:
                     res = alt.models.generate_content(*args, **kwargs)
-                    self._active = alt
+                    with self._lock:
+                        self._active = alt
                     return res
                 except Exception:
                     raise err1
@@ -277,18 +483,37 @@ class _DualModeModels:
         call_kwargs = dict(kwargs)
         role = _infer_caller_role(call_kwargs.pop("role", None))
         retries = int(call_kwargs.pop("retries", 1))
-        round_deadline = float(call_kwargs.pop("deadline", 60.0))
-        total_deadline = float(call_kwargs.pop("total_deadline", 180.0))
-        wait = float(call_kwargs.pop("wait", 20.0))
+        role_defaults = {
+            "synth": (50000, 95.0, 180.0),
+            "planner": (35000, 75.0, 180.0),
+            "extractor": (25000, 60.0, 180.0),
+        }
+        default_timeout_ms, default_round_dl, default_total_dl = role_defaults.get(
+            role, (45000, 75.0, 180.0)
+        )
+        round_deadline = float(call_kwargs.pop("deadline", default_round_dl))
+        total_deadline = float(call_kwargs.pop("total_deadline", default_total_dl))
+        wait = float(call_kwargs.pop("wait", 10.0))
 
         chain = list(CHAINS.get(role, FALLBACK_MODELS))
         req_model = call_kwargs.get("model")
-        if req_model and req_model in _ALLOWED_FREE_TIER_MODELS and role != "extractor":
+        if req_model and req_model in _ALLOWED_FREE_TIER_MODELS and (
+            role not in ("extractor", "planner") or req_model != MODEL
+        ):
             chain = [req_model] + [m for m in chain if m != req_model]
 
         def _do_call(target_model: str):
             kw = dict(call_kwargs)
             kw["model"] = target_model
+            with self._lock:
+                is_real_sdk = isinstance(self._active, genai.Client)
+            if is_real_sdk and hasattr(genai, "types") and hasattr(genai.types, "HttpOptions"):
+                cfg = kw.get("config")
+                http_opts = genai.types.HttpOptions(timeout=default_timeout_ms)
+                if cfg is None:
+                    kw["config"] = genai.types.GenerateContentConfig(http_options=http_opts)
+                elif isinstance(cfg, genai.types.GenerateContentConfig) and cfg.http_options is None:
+                    kw["config"] = cfg.model_copy(update={"http_options": http_opts})
             return self._call_single(*args, **kw)
 
         return route_patient(
@@ -298,18 +523,23 @@ class _DualModeModels:
             round_deadline=round_deadline,
             total_deadline=total_deadline,
             wait=wait,
+            requested_model=req_model or chain[0],
+            role=role,
         )
 
     def embed_content(self, *args, **kwargs):
+        with self._lock:
+            active = self._active
         try:
-            return self._active.models.embed_content(*args, **kwargs)
+            return active.models.embed_content(*args, **kwargs)
         except Exception as err1:
             err1_str = str(err1)
             if any(k in err1_str for k in ("400", "401", "403", "API_KEY_INVALID", "PERMISSION_DENIED", "INVALID_ARGUMENT")):
-                alt = self._vertex if self._active is self._std else self._std
+                alt = self._vertex if active is self._std else self._std
                 try:
                     res = alt.models.embed_content(*args, **kwargs)
-                    self._active = alt
+                    with self._lock:
+                        self._active = alt
                     return res
                 except Exception:
                     raise err1
@@ -318,7 +548,7 @@ class _DualModeModels:
 
 class _DualModeGeminiClient:
     def __init__(self, api_key: str):
-        fast_http = {"retry_options": {"attempts": 1}}
+        fast_http = {"timeout": 75000, "retry_options": {"attempts": 1}}
         std_client = genai.Client(api_key=api_key, http_options=fast_http)
         vertex_client = genai.Client(vertexai=True, api_key=api_key, http_options=fast_http)
         self.models = _DualModeModels(std_client, vertex_client)
@@ -1305,125 +1535,133 @@ def main():
             topic = clarified
 
         # ==================================================
-        # PHASE 1
-        # PLANNER
+        # PHASE 1, 2, 3 PROFILED EXECUTION
         # ==================================================
 
-        ui.spinner("Planning research...")
-        research_plan = run_planner(
-            gemini_client,
-            topic
-        )
+        with RunProfiler(topic=topic) as profiler:
+            # ==================================================
+            # PHASE 1
+            # PLANNER
+            # ==================================================
 
-        # Save Plan & log details
-        display_research_plan(
-            research_plan
-        )
-        save_research_plan(
-            research_plan
-        )
-        ui.show_planning_complete(research_plan)
+            ui.spinner("Planning research...")
+            research_plan = run_planner(
+                gemini_client,
+                topic
+            )
+            ui.stop_spinner()
 
-        # ==================================================
-        # PHASE 2 & PHASE 3 - UNIFIED RESEARCH ORCHESTRATOR
-        # ==================================================
+            # Save Plan & log details
+            display_research_plan(
+                research_plan
+            )
+            save_research_plan(
+                research_plan
+            )
+            ui.show_planning_complete(research_plan)
 
-        print_header("PHASE 2 - RESEARCH PIPELINE")
-        from search_agent.orchestrator import ResearchOrchestrator
+            # ==================================================
+            # PHASE 2 & PHASE 3 - UNIFIED RESEARCH ORCHESTRATOR
+            # ==================================================
 
-        def _handle_cli_event(event_name: str, payload: dict):
-            if event_name == "discovery_start":
-                ui.spinner("Searching academic & web providers...")
-            elif event_name == "discovery_complete":
-                pkg = payload["research_pkg"]
-                print_sources(pkg)
-                raw_candidates = len(pkg) + getattr(pkg, "duplicates_merged", 0)
-                providers = ["Tavily"]
-                if openalex_provider:
-                    providers.append("OpenAlex")
-                if semantic_scholar_provider:
-                    providers.append("Semantic Scholar")
-                ui.show_search_complete(raw_candidates, len(pkg), providers=providers)
-                sel_bundle = getattr(pkg, "selection_bundle", {})
-                sel_count = len(sel_bundle.get("unique_selected_sources", []))
-                ui.show_ranking_complete(sel_count)
-                ret_stats = getattr(pkg, "retrieval_stats", {})
-                ui.show_retrieval_complete(ret_stats.get("successes", sel_count), sel_count)
-            elif event_name == "extraction_start":
-                print_header("PHASE 2 - STRUCTURED EVIDENCE EXTRACTION")
-                ui.spinner("Evaluating evidence...")
-            elif event_name == "sufficiency_start":
-                print_header("EVIDENCE SUFFICIENCY EVALUATION")
-            elif event_name == "sufficiency_complete":
-                ui.show_evidence_evaluation(payload["sufficiency_results"])
-            elif event_name == "evidence_gaps_detected":
-                ui.show_evidence_gap(payload["gap_entries"])
-            elif event_name == "targeted_research_start":
-                ui.show_re_search_launch(payload["query_actions"], additional_sources=0)
-                ui.spinner(f"Executing targeted re-search round {payload['attempt']}...")
-            elif event_name == "targeted_retrieval_complete":
-                stats = payload["retrieval_stats"]
-                ui.show_retrieval_complete(stats.get("successes", 0), payload["selected_count"])
-                ui.spinner("Re-evaluating evidence...")
-            elif event_name == "targeted_sufficiency_evaluated":
-                ui.show_evidence_evaluation(payload["sufficiency_results"])
-            elif event_name == "summary_start":
-                print_header("PHASE 2 - RESEARCH SUMMARY")
-                ui.spinner("Synthesizing calibrated research report...")
-            elif event_name == "summary_complete":
-                print(f"\n{payload['summary']}\n")
+            print_header("PHASE 2 - RESEARCH PIPELINE")
+            from search_agent.orchestrator import ResearchOrchestrator
 
-        html_report_path = "data/research_report.html"
-        orchestrator = ResearchOrchestrator(
-            gemini_client=gemini_client,
-            tavily_client=tavily_client,
-            openalex_provider=openalex_provider,
-            semantic_scholar_provider=semantic_scholar_provider,
-            model=MODEL,
-            max_retries=1,
-            on_event=_handle_cli_event,
-        )
-        pipeline_result = orchestrator.execute_pipeline(
-            topic=topic,
-            research_plan=research_plan,
-            evidence_output_path=EVIDENCE_OUTPUT_FILE,
-            synthesize_report=True,
-            html_report_path=html_report_path,
-            verbose_diagnostics=True,
-        )
-        evidence_artifact = pipeline_result["evidence_artifact"]
-        report_artifact = pipeline_result["report_artifact"]
-        sufficiency_results = pipeline_result["sufficiency_results"]
+            def _handle_cli_event(event_name: str, payload: dict):
+                if event_name == "discovery_start":
+                    ui.spinner("Searching academic & web providers...")
+                elif event_name == "discovery_complete":
+                    ui.stop_spinner()
+                    pkg = payload["research_pkg"]
+                    print_sources(pkg)
+                    raw_candidates = len(pkg) + getattr(pkg, "duplicates_merged", 0)
+                    providers = ["Tavily"]
+                    if openalex_provider:
+                        providers.append("OpenAlex")
+                    if semantic_scholar_provider:
+                        providers.append("Semantic Scholar")
+                    ui.show_search_complete(raw_candidates, len(pkg), providers=providers)
+                    sel_bundle = getattr(pkg, "selection_bundle", {})
+                    sel_count = len(sel_bundle.get("unique_selected_sources", []))
+                    ui.show_ranking_complete(sel_count)
+                    ret_stats = getattr(pkg, "retrieval_stats", {})
+                    ui.show_retrieval_complete(ret_stats.get("successes", sel_count), sel_count)
+                elif event_name == "extraction_start":
+                    print_header("PHASE 2 - STRUCTURED EVIDENCE EXTRACTION")
+                    ui.spinner("Evaluating evidence...")
+                elif event_name == "sufficiency_start":
+                    print_header("EVIDENCE SUFFICIENCY EVALUATION")
+                elif event_name == "sufficiency_complete":
+                    ui.show_evidence_evaluation(payload["sufficiency_results"])
+                elif event_name == "evidence_gaps_detected":
+                    ui.show_evidence_gap(payload["gap_entries"])
+                elif event_name == "targeted_research_start":
+                    ui.show_re_search_launch(payload["query_actions"], additional_sources=0)
+                    ui.spinner(f"Executing targeted re-search round {payload['attempt']}...")
+                elif event_name == "targeted_retrieval_complete":
+                    stats = payload["retrieval_stats"]
+                    ui.show_retrieval_complete(stats.get("successes", 0), payload["selected_count"])
+                    ui.spinner("Re-evaluating evidence...")
+                elif event_name == "targeted_sufficiency_evaluated":
+                    ui.show_evidence_evaluation(payload["sufficiency_results"])
+                elif event_name == "summary_start":
+                    print_header("PHASE 2 - RESEARCH SUMMARY")
+                    ui.spinner("Synthesizing calibrated research report...")
+                elif event_name == "summary_complete":
+                    ui.stop_spinner()
+                    print(f"\n{payload['summary']}\n")
 
-        cal = report_artifact.get("epistemic_calibration", {})
-        print(f"\n[Epistemic Calibration] Score: {cal.get('confidence_score')}/1.0 ({cal.get('confidence_tier')})")
-        print(f"  {cal.get('tier_description')}")
+            html_report_path = "data/research_report.html"
+            orchestrator = ResearchOrchestrator(
+                gemini_client=gemini_client,
+                tavily_client=tavily_client,
+                openalex_provider=openalex_provider,
+                semantic_scholar_provider=semantic_scholar_provider,
+                model=MODEL,
+                max_retries=1,
+                on_event=_handle_cli_event,
+            )
+            pipeline_result = orchestrator.execute_pipeline(
+                topic=topic,
+                research_plan=research_plan,
+                evidence_output_path=EVIDENCE_OUTPUT_FILE,
+                synthesize_report=True,
+                html_report_path=html_report_path,
+                verbose_diagnostics=True,
+            )
+            evidence_artifact = pipeline_result["evidence_artifact"]
+            report_artifact = pipeline_result["report_artifact"]
+            sufficiency_results = pipeline_result["sufficiency_results"]
 
-        from search_agent.tee_logger import TeeLogger
-        active_logger = TeeLogger.get_current()
-        log_file_path = active_logger.get_log_path() if active_logger else ""
+            cal = report_artifact.get("epistemic_calibration", {})
+            print(f"\n[Epistemic Calibration] Score: {cal.get('confidence_score')}/1.0 ({cal.get('confidence_tier')})")
+            print(f"  {cal.get('tier_description')}")
 
-        ui.show_final_screen(
-            report_artifact=report_artifact,
-            evidence_artifact=evidence_artifact,
-            sufficiency_results=sufficiency_results,
-            plan_path=PLAN_OUTPUT_FILE,
-            evidence_path=EVIDENCE_OUTPUT_FILE,
-            report_path="data/research_report.md",
-            html_path=html_report_path,
-            log_path=log_file_path,
-        )
+            from search_agent.tee_logger import TeeLogger
+            active_logger = TeeLogger.get_current()
+            log_file_path = active_logger.get_log_path() if active_logger else ""
 
-        if sys.stdin.isatty():
-            try:
-                import webbrowser
-                ui.console.print("\n[bold cyan]❯[/] [bold white]Open research report in browser? [Y/n]:[/] ", end="")
-                choice = input().strip().lower()
-                if choice in ("", "y", "yes"):
-                    webbrowser.open("file://" + os.path.abspath(html_report_path))
-                    ui.console.print(f"[dim green]Opened {html_report_path} in default browser.[/]\n")
-            except (KeyboardInterrupt, EOFError):
-                ui.console.print()
+            ui.show_final_screen(
+                report_artifact=report_artifact,
+                evidence_artifact=evidence_artifact,
+                sufficiency_results=sufficiency_results,
+                plan_path=PLAN_OUTPUT_FILE,
+                evidence_path=EVIDENCE_OUTPUT_FILE,
+                report_path="data/research_report.md",
+                html_path=html_report_path,
+                log_path=log_file_path,
+            )
+
+            if sys.stdin.isatty():
+                try:
+                    import webbrowser
+                    ui.console.print("\n[bold cyan]❯[/] [bold white]Open research report in browser? [Y/n]:[/] ", end="")
+                    choice = input().strip().lower()
+                    if choice in ("", "y", "yes"):
+                        webbrowser.open("file://" + os.path.abspath(html_report_path))
+                        ui.console.print(f"[dim green]Opened {html_report_path} in default browser.[/]\n")
+                except (KeyboardInterrupt, EOFError):
+                    ui.console.print()
 
     # ======================================================
     # KEYBOARD INTERRUPT
