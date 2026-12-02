@@ -26,6 +26,92 @@ def build_research_evidence_output(
     source_finding_map = extraction_bundle.get("source_finding_map", {})
     all_findings = extraction_bundle.get("all_findings", [])
 
+    # Build canonical source URL lookup for strict claim & quantitative source linkage
+    source_url_lookup = {}
+    for source in unique_selected:
+        sid = str(source.get("source_id") or "").strip()
+        if not sid:
+            continue
+        doi = str(source.get("doi") or "").strip()
+        raw_url = str(source.get("url") or "").strip()
+        oa_url = str(source.get("open_access_url") or "").strip()
+        canon_url = ""
+        if doi:
+            canon_url = doi if doi.startswith(("http://", "https://")) else (f"https://doi.org/{doi}" if doi.startswith("10.") else "")
+        if not canon_url and raw_url.startswith(("http://", "https://")):
+            canon_url = raw_url
+        if not canon_url and oa_url.startswith(("http://", "https://")):
+            canon_url = oa_url
+        source_url_lookup[sid] = canon_url
+        source_url_lookup[sid.upper()] = canon_url
+
+    def _enforce_finding_source_links(finding):
+        sids = []
+        for s in ([finding.get("source_id")] + list(finding.get("source_ids") or [])):
+            s_clean = str(s or "").strip()
+            if s_clean and s_clean not in sids:
+                sids.append(s_clean)
+        for ev in (finding.get("evidence") or []):
+            s_clean = str(ev.get("source_id") or "").strip()
+            if s_clean and s_clean not in sids:
+                sids.append(s_clean)
+        for qrec in (finding.get("quantitative_evidence") or []):
+            for s in ([qrec.get("source_id")] + list(qrec.get("source_ids") or [])):
+                s_clean = str(s or "").strip()
+                if s_clean and s_clean not in sids:
+                    sids.append(s_clean)
+        if sids:
+            finding["source_ids"] = sids
+
+        surls = []
+        for u in (finding.get("source_urls") or []):
+            u_clean = str(u or "").strip()
+            if u_clean and u_clean not in surls:
+                surls.append(u_clean)
+        for sid in sids:
+            u = source_url_lookup.get(sid) or source_url_lookup.get(sid.upper()) or ""
+            if u and u not in surls:
+                surls.append(u)
+        if surls:
+            finding["source_urls"] = surls
+
+        default_sid = sids[0] if sids else None
+        for ev in (finding.get("evidence") or []):
+            ev_sid = str(ev.get("source_id") or default_sid or "").strip()
+            if ev_sid:
+                ev["source_id"] = ev_sid
+                ev_url = ev.get("source_url") or source_url_lookup.get(ev_sid) or source_url_lookup.get(ev_sid.upper()) or ""
+                if ev_url:
+                    ev["source_url"] = ev_url
+
+        for qrec in (finding.get("quantitative_evidence") or []):
+            q_sids = []
+            for s in ([qrec.get("source_id")] + list(qrec.get("source_ids") or []) + sids):
+                s_clean = str(s or "").strip()
+                if s_clean and s_clean not in q_sids:
+                    q_sids.append(s_clean)
+            if q_sids:
+                qrec["source_id"] = q_sids[0]
+                qrec["source_ids"] = q_sids
+            q_surls = []
+            for u in ([qrec.get("source_url")] + list(qrec.get("source_urls") or [])):
+                u_clean = str(u or "").strip()
+                if u_clean and u_clean not in q_surls:
+                    q_surls.append(u_clean)
+            for sid in q_sids:
+                u = source_url_lookup.get(sid) or source_url_lookup.get(sid.upper()) or ""
+                if u and u not in q_surls:
+                    q_surls.append(u)
+            if q_surls:
+                qrec["source_url"] = q_surls[0]
+                qrec["source_urls"] = q_surls
+
+    for f in all_findings:
+        _enforce_finding_source_links(f)
+    for q_block in extracted_questions:
+        for f in (q_block.get("findings") or []):
+            _enforce_finding_source_links(f)
+
     # Clean source records for output (omit massive raw text dumps, include metadata needed by Phase 3)
     sources_output = []
     for source in unique_selected:
@@ -145,6 +231,12 @@ def build_research_evidence_output(
 
     source_yield_rate = round(len(useful_sources) / max(1, len(unique_selected)), 2)
 
+    claims_with_source = sum(1 for f in all_findings if f.get("source_ids"))
+    quant_records_all = [q for f in all_findings for q in (f.get("quantitative_evidence") or [])]
+    quant_with_source = sum(1 for q in quant_records_all if q.get("source_id") or q.get("source_ids"))
+    total_linkable = len(all_findings) + len(quant_records_all)
+    source_linkage_rate = round((claims_with_source + quant_with_source) / max(1, total_linkable), 4) if total_linkable else 1.0
+
     statistics = {
         "candidate_sources": len(canonical_sources) + getattr(research_package, "duplicates_merged", 0),
         "canonical_sources": len(canonical_sources),
@@ -171,7 +263,8 @@ def build_research_evidence_output(
         "concentration_ratio": independence_metrics.get("concentration_ratio", 0.0),
         "contradictions_detected": len(empirical_contradictions),
         "unmet_evidence_gaps": len(all_gaps),
-        "evidence_diversity_score": diversity_metrics.get("diversity_score", 0.0)
+        "evidence_diversity_score": diversity_metrics.get("diversity_score", 0.0),
+        "source_linkage_rate": source_linkage_rate
     }
 
     contract_enforcement = None

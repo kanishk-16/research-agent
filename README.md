@@ -46,6 +46,11 @@ Unlike conventional search-and-summarize RAG pipelines that produce shallow over
   - HS256 JWT authentication, multi-tenant organization workspaces with monthly query quotas, encrypted BYOK API keys (`cryptography.fernet` / AEAD), and `python main.py login` CLI OAuth handshake.
   - Unified `ResearchOrchestrator` service powering both the CLI and web backends, background task queue (`BackgroundTaskQueue`), Server-Sent Events (SSE) live progress streaming (`/api/stream`), FastAPI OpenAPI backend, Jinja2 HTML report template (`templates/report.html.jinja2`), and Docker Compose stack (`api`, `worker`, `redis`, `postgres`).
 - **Deterministic Offline Demo (`--demo`)**: Full offline rehearsal mode that exercises the entire CLI UI, live spinners, metric summaries, and HTML report generation with zero API keys and zero external network calls.
+- **Research-Output Reliability & Measurable Benchmarks**:
+  - **Quantitative Evidence Deduplication**: `deduplicate_quantitative_records()` removes duplicate benchmark rows across extraction, `CalibratedSynthesizer`, and HTML reports while merging source citations.
+  - **End-to-End Claim & Numerical Source Linkage**: Enforces `source_id`/`source_ids` and canonical `source_url`/`source_urls` on every extracted finding, excerpt, and quantitative record, verified by `ClaimVerifier.verify_quantitative_numbers()`.
+  - **Multi-Angle Contradiction Analysis**: `detect_empirical_contradictions()` identifies within-question stance oppositions, quantitative directional/magnitude conflicts (≥25% divergence), and cross-question entity conflicts with source provenance.
+  - **Measurable Reliability Benchmarks**: Built-in `verifier/reliability_benchmark.py` suite scoring quantitative deduplication, source linkage rate, contradiction detection F1, and grounding precision.
 
 ---
 
@@ -235,11 +240,15 @@ Every research run produces five synchronized artifacts in `data/`:
 
 ## 🧪 Testing
 
-ARA includes a comprehensive test suite (**223 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, and 5-gate EVL validation:
+ARA includes a comprehensive test suite (**230 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, 5-gate EVL validation, and research-output reliability benchmarks:
 
 ```bash
-# Run entire test suite (223 tests)
+# Run entire test suite (230 tests)
 pytest
+
+# Run reliability & contradiction evaluation benchmarks
+pytest tests/test_reliability_benchmarks.py -v
+python -c "import json; from verifier.reliability_benchmark import run_standard_benchmark_suite; print(json.dumps(run_standard_benchmark_suite(), indent=2))"
 
 # Run latency profiler, cache integration, timeout routing & bug-fix tests
 pytest tests/test_latency_profiler.py tests/test_multi_tier_cache_integration.py tests/test_timeout_routing.py tests/test_bug_fixes.py -v
@@ -311,8 +320,9 @@ research-agent/
 │   ├── task_queue.py           # Background job worker queue & Server-Sent Events (SSE) formatter
 │   └── tee_logger.py           # Diagnostic stdout capture
 │
-├── verifier/                   # Fail-closed claim audit engine
-│   └── claim_verifier.py       # Verifies quotes and claims against source text
+├── verifier/                   # Fail-closed claim audit & reliability benchmark engine
+│   ├── claim_verifier.py       # Verifies quotes, numbers, and source links against raw text
+│   └── reliability_benchmark.py # Measurable KPIs (dedup, source linkage, contradiction F1, grounding)
 │
 ├── synthesizer/                # Phase 4: Calibrated Report Generation
 │   └── calibrated_synthesizer.py # Epistemic Confidence Score & calibrated synthesis
@@ -322,7 +332,7 @@ research-agent/
 │   └── fastapi_app.py          # Asynchronous FastAPI backend with OpenAPI & background jobs
 │
 ├── data/                       # Generated research artifacts & checkpoints
-├── tests/                      # Automated test suite (190 tests passing)
+├── tests/                      # Automated test suite (230 tests passing)
 ├── Dockerfile                  # Production container image definition
 ├── docker-compose.yml          # Multi-container stack (api, worker, redis, postgres/pgvector)
 ├── demo_semantic_pipeline.py   # Interactive 7-step IR & passage chunking console demo
