@@ -20,6 +20,7 @@ import os
 import re
 from typing import Dict, List, Any, Optional, Tuple
 
+from search_agent.extraction.grounding import deduplicate_quantitative_records
 from search_agent.latency_profiler import measure_stage
 
 
@@ -188,11 +189,21 @@ def build_citation_map(
             if p in source_lookup and p not in cited_ids_ordered:
                 cited_ids_ordered.append(p)
 
-    # 2. Check findings in evidence artifact
+    # 2. Check findings, evidence excerpts, and quantitative records in evidence artifact
     questions = evidence_artifact.get("questions", []) or []
     for q in questions:
         for f in q.get("findings", []):
-            for sid in f.get("source_ids", []):
+            f_sids = list(f.get("source_ids", []) or [])
+            if f.get("source_id"):
+                f_sids.append(f.get("source_id"))
+            for ev in f.get("evidence", []) or []:
+                if ev.get("source_id"):
+                    f_sids.append(ev.get("source_id"))
+            for qrec in f.get("quantitative_evidence", []) or []:
+                if qrec.get("source_id"):
+                    f_sids.append(qrec.get("source_id"))
+                f_sids.extend(qrec.get("source_ids", []) or [])
+            for sid in f_sids:
                 if sid in source_lookup and sid not in cited_ids_ordered:
                     cited_ids_ordered.append(sid)
 
@@ -471,59 +482,108 @@ def _render_html_report_impl(
             """
             findings_cards_html.append(card_html)
 
-    # 7. Quantitative Evidence Table
-    quant_rows_html: List[str] = []
+    # 7. Quantitative Evidence Table (deduplicated across findings and questions)
+    raw_quant_rows: List[Dict[str, Any]] = []
     for q in questions:
         for f in q.get("findings", []):
-            quant_records = f.get("quantitative_evidence", []) or []
-            if quant_records:
-                for qrec in quant_records:
-                    metric = html.escape(str(qrec.get("metric") or "-"))
-                    raw_val = (
-                        qrec.get("experimental_score")
-                        or qrec.get("value")
-                        or qrec.get("effect_size")
-                        or ""
+            f_sids = [str(s).strip() for s in (f.get("source_ids", []) or []) if str(s or "").strip()]
+            if f.get("source_id") and str(f.get("source_id")).strip() not in f_sids:
+                f_sids.append(str(f.get("source_id")).strip())
+            f_surls = [str(u).strip() for u in (f.get("source_urls", []) or []) if str(u or "").strip()]
+            for qrec in (f.get("quantitative_evidence", []) or []):
+                if not isinstance(qrec, dict):
+                    continue
+                row_copy = dict(qrec)
+                q_sids = []
+                for s in ([row_copy.get("source_id")] + list(row_copy.get("source_ids") or []) + f_sids):
+                    s_clean = str(s or "").strip()
+                    if s_clean and s_clean not in q_sids:
+                        q_sids.append(s_clean)
+                if q_sids:
+                    row_copy["source_id"] = q_sids[0]
+                    row_copy["source_ids"] = q_sids
+                q_surls = []
+                for u in ([row_copy.get("source_url")] + list(row_copy.get("source_urls") or []) + f_surls):
+                    u_clean = str(u or "").strip()
+                    if u_clean and u_clean not in q_surls:
+                        q_surls.append(u_clean)
+                if q_surls:
+                    row_copy["source_url"] = q_surls[0]
+                    row_copy["source_urls"] = q_surls
+                raw_quant_rows.append(row_copy)
+
+    deduped_quant_rows = deduplicate_quantitative_records(raw_quant_rows)
+    quant_rows_html: List[str] = []
+    for qrec in deduped_quant_rows:
+        metric = html.escape(str(qrec.get("metric") or "-"))
+        raw_val = (
+            qrec.get("experimental_score")
+            if qrec.get("experimental_score") is not None
+            else (
+                qrec.get("value")
+                if qrec.get("value") is not None
+                else qrec.get("effect_size")
+            )
+        )
+        if raw_val is None and (qrec.get("range_min") is not None or qrec.get("range_max") is not None):
+            rmin = "" if qrec.get("range_min") is None else qrec.get("range_min")
+            rmax = "" if qrec.get("range_max") is None else qrec.get("range_max")
+            raw_val = f"{rmin}–{rmax}".strip("–")
+        val = html.escape(str("" if raw_val is None else raw_val))
+        unit = html.escape(str(qrec.get("unit") or ""))
+        val_str = f"{val} {unit}".strip() if unit and val else (val or "-")
+        raw_base = qrec.get("baseline_score") if qrec.get("baseline_score") is not None else qrec.get("baseline")
+        baseline = html.escape(str("-" if raw_base is None else raw_base))
+        raw_eff = (
+            qrec.get("absolute_difference")
+            if qrec.get("absolute_difference") is not None
+            else (
+                qrec.get("relative_difference")
+                if qrec.get("relative_difference") is not None
+                else (
+                    qrec.get("multiplier")
+                    or qrec.get("effect_size")
+                    or qrec.get("difference")
+                    or val_str
+                )
+            )
+        )
+        effect = html.escape(str(raw_eff))
+        ctx_parts = [
+            str(qrec[k]).strip()
+            for k in ("model", "dataset", "task", "location_in_source", "context", "population")
+            if qrec.get(k)
+        ]
+        context = html.escape(" | ".join(ctx_parts) if ctx_parts else "-")
+
+        # Source links (anchor to bibliography + optional direct URL)
+        src_links = []
+        for sid in qrec.get("source_ids", []):
+            if sid in citation_map:
+                num = citation_map[sid]
+                srec = source_lookup.get(sid, {})
+                canon_url = select_canonical_url(srec) or qrec.get("source_url") or ""
+                if canon_url:
+                    src_links.append(
+                        f'<a href="#source-{num}" class="cite-ref" title="{html.escape(canon_url)}">[{num}]</a>'
                     )
-                    if not raw_val and (qrec.get("range_min") or qrec.get("range_max")):
-                        raw_val = f"{qrec.get('range_min') or ''}–{qrec.get('range_max') or ''}".strip("–")
-                    val = html.escape(str(raw_val))
-                    unit = html.escape(str(qrec.get("unit") or ""))
-                    val_str = f"{val} {unit}".strip() if unit and val else (val or "-")
-                    baseline = html.escape(str(qrec.get("baseline_score") or qrec.get("baseline") or "-"))
-                    effect = html.escape(str(
-                        qrec.get("absolute_difference")
-                        or qrec.get("relative_difference")
-                        or qrec.get("multiplier")
-                        or qrec.get("effect_size")
-                        or qrec.get("difference")
-                        or val_str
-                    ))
-                    ctx_parts = [
-                        str(qrec[k]).strip()
-                        for k in ("model", "dataset", "task", "location_in_source", "context", "population")
-                        if qrec.get(k)
-                    ]
-                    context = html.escape(" | ".join(ctx_parts) if ctx_parts else "-")
+                else:
+                    src_links.append(f'<a href="#source-{num}" class="cite-ref">[{num}]</a>')
+        if not src_links and qrec.get("source_url"):
+            u = html.escape(str(qrec.get("source_url")))
+            src_links.append(f'<a href="{u}" target="_blank" rel="noopener" class="cite-ref">[Source]</a>')
+        src_str = ", ".join(src_links) if src_links else "-"
 
-                    # Source
-                    src_links = []
-                    for sid in f.get("source_ids", []):
-                        if sid in citation_map:
-                            num = citation_map[sid]
-                            src_links.append(f'<a href="#source-{num}" class="cite-ref">[{num}]</a>')
-                    src_str = ", ".join(src_links) if src_links else "-"
-
-                    quant_rows_html.append(f"""
-                    <tr>
-                      <td><strong>{metric}</strong></td>
-                      <td>{val_str or "-"}</td>
-                      <td>{baseline or "-"}</td>
-                      <td>{effect or "-"}</td>
-                      <td>{context}</td>
-                      <td>{src_str}</td>
-                    </tr>
-                    """)
+        quant_rows_html.append(f"""
+        <tr>
+          <td><strong>{metric}</strong></td>
+          <td>{val_str or "-"}</td>
+          <td>{baseline or "-"}</td>
+          <td>{effect or "-"}</td>
+          <td>{context}</td>
+          <td>{src_str}</td>
+        </tr>
+        """)
 
     # 8. Counter-Evidence & Contradictions
     contradictions = evidence_artifact.get("contradictions", []) or []
@@ -535,25 +595,42 @@ def _render_html_report_impl(
     contra_items_html: List[str] = []
     if contradictions:
         for c in contradictions:
-            desc = html.escape(c.get("description", ""))
+            desc = replace_citations_in_text(html.escape(c.get("description", "")), citation_map)
+            ctype = html.escape(str(c.get("contradiction_type") or "empirical_tension").replace("_", " ").title())
+            severity = html.escape(str(c.get("severity") or "moderate").upper())
             support_claims = c.get("support_claims", []) or []
             counter_claims = c.get("counter_claims", []) or []
 
             sup_html = "".join(f"<li>{replace_citations_in_text(html.escape(sc), citation_map)}</li>" for sc in support_claims[:3])
             cnt_html = "".join(f"<li>{replace_citations_in_text(html.escape(cc), citation_map)}</li>" for cc in counter_claims[:3])
 
+            sup_sids = [
+                f'<a href="#source-{citation_map[sid]}" class="cite-ref">[{citation_map[sid]}]</a>'
+                for sid in (c.get("support_source_ids") or [])
+                if sid in citation_map
+            ]
+            cnt_sids = [
+                f'<a href="#source-{citation_map[sid]}" class="cite-ref">[{citation_map[sid]}]</a>'
+                for sid in (c.get("counter_source_ids") or [])
+                if sid in citation_map
+            ]
+            sup_src_note = f"<div class='status-note'>Sources: {' '.join(sup_sids)}</div>" if sup_sids else ""
+            cnt_src_note = f"<div class='status-note'>Sources: {' '.join(cnt_sids)}</div>" if cnt_sids else ""
+
             contra_items_html.append(f"""
             <div class="contradiction-item">
-              <div class="contra-title">Empirical Tension: {html.escape(c.get('question_id', ''))}</div>
+              <div class="contra-title">{ctype} ({severity}): {html.escape(c.get('question_id', ''))}</div>
               <p>{desc}</p>
               <div class="contra-split">
                 <div class="contra-col">
                   <strong>Supporting Observations:</strong>
                   <ul>{sup_html or "<li>Verified general degradation.</li>"}</ul>
+                  {sup_src_note}
                 </div>
                 <div class="contra-col">
                   <strong>Counter Observations / Divergences:</strong>
                   <ul>{cnt_html or "<li>Task complexity moderation or compensation.</li>"}</ul>
+                  {cnt_src_note}
                 </div>
               </div>
             </div>

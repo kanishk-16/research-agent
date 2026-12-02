@@ -30,6 +30,7 @@ from .extraction.grounding import (
     _verify_and_calibrate_stance,
     _verify_passage_relevance,
     _verify_quantitative_grounding,
+    deduplicate_quantitative_records,
     extract_heuristic_quantitative_records,
 )
 
@@ -50,11 +51,31 @@ async def async_exponential_backoff_sleep(attempt: int, base_delay: float = 0.2,
 MODEL = "gemini-3.8-flash"
 
 
+def _resolve_source_url(source: Optional[Dict[str, Any]]) -> str:
+    """Resolve the best canonical URL from a source dictionary."""
+    if not source or not isinstance(source, dict):
+        return ""
+    doi = str(source.get("doi") or "").strip()
+    url = str(source.get("url") or "").strip()
+    oa_url = str(source.get("open_access_url") or "").strip()
+    if doi:
+        if doi.startswith("http://") or doi.startswith("https://"):
+            return doi
+        if doi.startswith("10."):
+            return f"https://doi.org/{doi}"
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+    if oa_url.startswith("http://") or oa_url.startswith("https://"):
+        return oa_url
+    return ""
+
+
 def _process_pydantic_finding(
     item: ExtractedFindingItemModel,
     question: dict,
     source_id: str,
     content_to_use: str,
+    source_url: str = "",
 ) -> Optional[dict]:
     """
     Convert a Pydantic-validated ExtractedFindingItemModel into an EVL-validated finding dictionary.
@@ -75,6 +96,7 @@ def _process_pydantic_finding(
         loc_str = ev.location_in_source or _infer_location_in_source(ev_text, content_to_use)
         clean_ev.append({
             "source_id": source_id,
+            "source_url": source_url or None,
             "evidence_type": ev.evidence_type,
             "evidence_text": ev_text,
             "location_in_source": loc_str,
@@ -93,6 +115,10 @@ def _process_pydantic_finding(
         for qitem in item.quantitative_evidence:
             clean_qrecord = qitem.model_dump()
             clean_qrecord["source_id"] = source_id
+            clean_qrecord["source_ids"] = [source_id]
+            if source_url:
+                clean_qrecord["source_url"] = source_url
+                clean_qrecord["source_urls"] = [source_url]
             if not clean_qrecord.get("location_in_source"):
                 clean_qrecord["location_in_source"] = (
                     (clean_ev[0]["location_in_source"] if clean_ev else None)
@@ -103,13 +129,17 @@ def _process_pydantic_finding(
 
         if not clean_quant:
             combined_text = f"{claim} " + " ".join(ev_texts)
-            clean_quant.extend(
-                extract_heuristic_quantitative_records(combined_text, source_id, content_to_use)
-            )
+            for hrec in extract_heuristic_quantitative_records(combined_text, source_id, content_to_use):
+                if source_url and not hrec.get("source_url"):
+                    hrec["source_url"] = source_url
+                    hrec["source_urls"] = [source_url]
+                clean_quant.append(hrec)
+        clean_quant = deduplicate_quantitative_records(clean_quant)
 
     candidate_finding = {
         "question_id": question_id,
         "source_ids": [source_id],
+        "source_urls": [source_url] if source_url else [],
         "claim": claim,
         "stance": stance,
         "confidence": item.confidence,
@@ -206,9 +236,10 @@ def extract_evidence_from_source(
                     raise err
 
         extraction_model = _parse_structured_extraction_response(response)
+        source_url = _resolve_source_url(source)
         validated_findings = []
         for item in extraction_model.findings:
-            validated_f = _process_pydantic_finding(item, question, source_id, content_to_use)
+            validated_f = _process_pydantic_finding(item, question, source_id, content_to_use, source_url=source_url)
             if validated_f is not None:
                 validated_findings.append(validated_f)
 
@@ -313,12 +344,20 @@ def extract_evidence_from_sources_batch(
                     raise err
 
         extraction_model = _parse_structured_extraction_response(response)
+        source_url_by_sid = {
+            str(s.get("source_id", "")).strip().upper(): _resolve_source_url(s)
+            for s in sources
+            if s.get("source_id")
+        }
         results_out: List[Tuple[dict, str]] = []
         for item in extraction_model.findings:
             sid = str(item.source_id or "").strip().upper()
             if sid not in source_texts:
                 sid = valid_sids[0]
-            validated_f = _process_pydantic_finding(item, question, sid, source_texts[sid])
+            validated_f = _process_pydantic_finding(
+                item, question, sid, source_texts[sid],
+                source_url=source_url_by_sid.get(sid, "")
+            )
             if validated_f is not None:
                 for af in _decompose_complex_finding(validated_f):
                     results_out.append((af, sid))
@@ -521,12 +560,9 @@ def extract_research_evidence(
                             existing_quotes.add(ev_t)
 
                     # Merge quantitative metrics without duplicates
-                    existing_metrics = {str(q.get("metric", "")) for q in existing.get("quantitative_evidence", [])}
-                    for q in candidate.get("quantitative_evidence", []):
-                        m = str(q.get("metric", ""))
-                        if m not in existing_metrics:
-                            existing.setdefault("quantitative_evidence", []).append(q)
-                            existing_metrics.add(m)
+                    existing["quantitative_evidence"] = deduplicate_quantitative_records(
+                        list(existing.get("quantitative_evidence", [])) + list(candidate.get("quantitative_evidence", []))
+                    )
 
                     fid = existing.get("finding_id")
                     if sid:

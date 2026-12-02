@@ -63,13 +63,63 @@ class ClaimVerifier:
         # Fail closed if quote does not appear in source text
         return False, 0.0, "Quote not found in raw source text (unverified)"
 
+    @staticmethod
+    def verify_quantitative_numbers(qrec: Dict[str, Any], source_text: str) -> Tuple[bool, str]:
+        """
+        Verify that numerical values in a quantitative record appear in the raw source text.
+        """
+        if not source_text or not str(source_text).strip():
+            return False, "Source text missing for quantitative audit (fail-closed)"
+
+        numeric_fields = ("experimental_score", "baseline_score", "value", "baseline", "range_min", "range_max")
+        values_to_check = []
+        for field in numeric_fields:
+            val = qrec.get(field)
+            if val is not None and val != "":
+                values_to_check.append(val)
+
+        if not values_to_check:
+            mult = str(qrec.get("multiplier") or "").strip()
+            if mult:
+                num_m = re.search(r"(\d+(?:\.\d+)?)", mult)
+                if num_m:
+                    values_to_check.append(num_m.group(1))
+
+        if not values_to_check:
+            diff = qrec.get("absolute_difference")
+            if diff is not None and diff != "":
+                values_to_check.append(abs(float(diff)) if isinstance(diff, (int, float)) else diff)
+
+        if not values_to_check:
+            return False, "No numeric measurement present in quantitative record"
+
+        text_clean = source_text.replace(",", "")
+        matched = 0
+        for v in values_to_check:
+            try:
+                fval = float(str(v).strip().rstrip("%"))
+                candidates = {f"{fval:g}", f"{fval:.1f}", f"{fval:.2f}"}
+                if fval.is_integer():
+                    candidates.add(str(int(fval)))
+                if any(re.search(rf"(?<!\d){re.escape(c)}(?!\d)", text_clean) for c in candidates):
+                    matched += 1
+            except (ValueError, TypeError):
+                if str(v) in text_clean:
+                    matched += 1
+
+        if matched == len(values_to_check):
+            return True, "All quantitative values verified in source text"
+        if matched > 0:
+            return False, f"Only {matched}/{len(values_to_check)} quantitative values found in source text"
+        return False, "Quantitative values not found in source text (unverified)"
+
     def verify_finding(self, finding: Dict[str, Any], source_text: str) -> Dict[str, Any]:
         """
-        Audits all quotes in a finding against the raw source text.
+        Audits all quotes and quantitative numbers in a finding against the raw source text.
         Assigns verification status and audit metadata.
         """
-        claim = finding.get("claim", "")
         evidence_list = finding.get("evidence", []) or []
+        quant_list = finding.get("quantitative_evidence", []) or []
 
         verified_quotes = 0
         total_quotes = 0
@@ -88,6 +138,20 @@ class ClaimVerifier:
                     "match_ratio": ratio,
                     "note": note
                 })
+
+        verified_quant = 0
+        total_quant = len(quant_list)
+        quant_audit_results = []
+        for qrec in quant_list:
+            q_valid, q_note = self.verify_quantitative_numbers(qrec, source_text)
+            if q_valid:
+                verified_quant += 1
+            quant_audit_results.append({
+                "metric": qrec.get("metric"),
+                "verified": q_valid,
+                "has_source_link": bool(qrec.get("source_id") or qrec.get("source_ids") or finding.get("source_ids") or finding.get("source_id")),
+                "note": q_note,
+            })
 
         # Calculate overall finding grounding status
         if total_quotes == 0:
@@ -109,6 +173,9 @@ class ClaimVerifier:
         audit_report["verified_quote_count"] = verified_quotes
         audit_report["total_quote_count"] = total_quotes
         audit_report["quote_audits"] = quote_audit_results
+        audit_report["verified_quantitative_count"] = verified_quant
+        audit_report["total_quantitative_count"] = total_quant
+        audit_report["quantitative_audits"] = quant_audit_results
 
         return audit_report
 
@@ -119,18 +186,35 @@ class ClaimVerifier:
     ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
         """
         Batch audit findings against their corresponding source texts.
+        Supports both `source_ids` (list) and legacy `source_id` (str).
         Returns: (audited_findings, summary_statistics)
         """
         audited = []
         fully_verified = 0
         unverified = 0
+        linked_findings = 0
 
         for f in findings:
-            source_id = f.get("source_id", "")
-            source_record = sources_by_id.get(source_id, {})
-            source_text = source_record.get("retrieved_content") or source_record.get("content", "")
+            sids = list(f.get("source_ids") or [])
+            if not sids and f.get("source_id"):
+                sids = [f.get("source_id")]
 
+            combined_source_texts = []
+            valid_linked = False
+            for sid in sids:
+                source_record = sources_by_id.get(sid) or sources_by_id.get(str(sid).upper()) or {}
+                if source_record:
+                    valid_linked = True
+                    txt = source_record.get("retrieved_content") or source_record.get("content", "")
+                    if txt:
+                        combined_source_texts.append(txt)
+
+            if valid_linked:
+                linked_findings += 1
+
+            source_text = "\n\n".join(combined_source_texts)
             audited_f = self.verify_finding(f, source_text)
+            audited_f["has_valid_source_link"] = valid_linked
             if audited_f["is_grounded"]:
                 fully_verified += 1
             else:
@@ -141,7 +225,8 @@ class ClaimVerifier:
             "total_findings": len(findings),
             "fully_verified": fully_verified,
             "unverified": unverified,
-            "verification_precision": round(fully_verified / len(findings), 4) if findings else 1.0
+            "verification_precision": round(fully_verified / len(findings), 4) if findings else 1.0,
+            "source_linkage_rate": round(linked_findings / len(findings), 4) if findings else 1.0,
         }
 
         return audited, stats

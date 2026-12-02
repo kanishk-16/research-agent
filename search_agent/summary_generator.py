@@ -14,17 +14,38 @@ from .latency_profiler import measure_op, record_counter
 DEFAULT_MODEL = "gemini-3.5-flash"
 
 
+def _format_claim_with_sources(finding: Dict[str, Any]) -> str:
+    claim = str(finding.get("claim", "")).strip()
+    sids = [str(s).strip() for s in (finding.get("source_ids") or []) if str(s or "").strip()]
+    if sids and not any(f"[{sid}]" in claim for sid in sids):
+        return f"{claim} [{', '.join(sids)}]"
+    return claim
+
+
+def _collect_finding_sids(findings: List[Dict[str, Any]]) -> List[str]:
+    sids: List[str] = []
+    for f in findings:
+        for s in (f.get("source_ids") or []):
+            s_clean = str(s).strip()
+            if s_clean and s_clean not in sids:
+                sids.append(s_clean)
+    return sids
+
+
 def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Detect empirical tensions or contradictions across findings along specific dimensions:
-    model, benchmark/dataset, task, and metric.
+    1. Stance opposition within a sub-question (support vs counter/mixed).
+    2. Quantitative conflicts (opposing effect directions or >=20% divergence on same metric/context).
+    3. Cross-question stance conflicts sharing the same model or dataset.
     """
-    contradictions = []
+    contradictions: List[Dict[str, Any]] = []
     findings_by_qid: Dict[str, List[Dict[str, Any]]] = {}
     for f in all_findings:
         qid = f.get("question_id", "GENERAL")
         findings_by_qid.setdefault(qid, []).append(f)
 
+    # 1. Within-question stance opposition
     for qid, f_list in findings_by_qid.items():
         supports = [f for f in f_list if f.get("stance") == "support"]
         counters = [f for f in f_list if f.get("stance") in ("counter", "mixed")]
@@ -58,11 +79,21 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
                 dim_conflicts.append(f"tasks (support: {', '.join(sorted(supp_tasks)[:3])} vs counter: {', '.join(sorted(count_tasks)[:3])})")
 
             dim_desc = f" along {'; '.join(dim_conflicts)}" if dim_conflicts else ""
+            shared_dims = (
+                ({m.lower() for m in supp_models} & {m.lower() for m in count_models})
+                | ({d.lower() for d in supp_datasets} & {d.lower() for d in count_datasets})
+                | ({t.lower() for t in supp_tasks} & {t.lower() for t in count_tasks})
+            )
+            severity = "high" if (shared_dims or len(counters) >= len(supports)) else "moderate"
 
             contradictions.append({
                 "question_id": qid,
-                "support_claims": [s.get("claim", "") for s in supports[:3]],
-                "counter_claims": [c.get("claim", "") for c in counters[:3]],
+                "contradiction_type": "stance_opposition",
+                "severity": severity,
+                "support_source_ids": _collect_finding_sids(supports),
+                "counter_source_ids": _collect_finding_sids(counters),
+                "support_claims": [_format_claim_with_sources(s) for s in supports[:3]],
+                "counter_claims": [_format_claim_with_sources(c) for c in counters[:3]],
                 "dimensions": {
                     "support_datasets": sorted(supp_datasets),
                     "counter_datasets": sorted(count_datasets),
@@ -76,6 +107,143 @@ def detect_empirical_contradictions(all_findings: List[Dict[str, Any]]) -> List[
                     f"and {len(counters)} counter/mixed finding(s){dim_desc}."
                 )
             })
+
+    # 2. Quantitative directional / magnitude conflicts across distinct sources
+    quant_entries = []
+    for f in all_findings:
+        f_sids = tuple(sorted(str(s).strip() for s in (f.get("source_ids") or []) if str(s or "").strip()))
+        for qrec in (f.get("quantitative_evidence") or []):
+            metric = str(qrec.get("metric") or "").strip().lower()
+            if not metric:
+                continue
+            metric_family = metric.split("(")[0].strip()
+            ctx_key = (
+                str(qrec.get("model") or "").strip().lower(),
+                str(qrec.get("dataset") or "").strip().lower(),
+            )
+            diff = qrec.get("absolute_difference")
+            exp = qrec.get("experimental_score")
+            base = qrec.get("baseline_score")
+            direction = None
+            if isinstance(diff, (int, float)) and diff != 0:
+                direction = 1 if diff > 0 else -1
+            elif isinstance(exp, (int, float)) and isinstance(base, (int, float)) and exp != base:
+                direction = 1 if exp > base else -1
+            quant_entries.append({
+                "finding": f,
+                "sids": f_sids,
+                "metric_family": metric_family,
+                "ctx_key": ctx_key,
+                "direction": direction,
+                "exp": exp,
+                "qrec": qrec,
+            })
+
+    seen_quant_pairs = set()
+    for i in range(len(quant_entries)):
+        for j in range(i + 1, len(quant_entries)):
+            a, b = quant_entries[i], quant_entries[j]
+            if not a["sids"] or not b["sids"] or a["sids"] == b["sids"]:
+                continue
+            if a["metric_family"] != b["metric_family"]:
+                continue
+            # Require at least one matching context (model or dataset) when both are specified
+            if a["ctx_key"] != b["ctx_key"] and (any(a["ctx_key"]) and any(b["ctx_key"])):
+                continue
+            if not any(a["ctx_key"]) and not any(b["ctx_key"]):
+                continue
+
+            opposing_dir = (
+                a["direction"] is not None
+                and b["direction"] is not None
+                and a["direction"] != b["direction"]
+            )
+            large_div = False
+            if (
+                isinstance(a["exp"], (int, float))
+                and isinstance(b["exp"], (int, float))
+                and max(abs(a["exp"]), abs(b["exp"])) > 0
+            ):
+                rel_gap = abs(a["exp"] - b["exp"]) / max(abs(a["exp"]), abs(b["exp"]))
+                large_div = rel_gap >= 0.25
+
+            if not (opposing_dir or large_div):
+                continue
+
+            pair_key = (
+                a["metric_family"],
+                a["ctx_key"],
+                tuple(sorted([a["sids"], b["sids"]])),
+            )
+            if pair_key in seen_quant_pairs:
+                continue
+            seen_quant_pairs.add(pair_key)
+
+            pos_entry, neg_entry = (a, b) if (a["direction"] or 0) >= (b["direction"] or 0) else (b, a)
+            ctx_label = " / ".join(p for p in a["ctx_key"] if p) or "shared benchmark"
+            reason = "opposing effect directions" if opposing_dir else "divergent quantitative magnitudes (>=25%)"
+            contradictions.append({
+                "question_id": f"{pos_entry['finding'].get('question_id', 'Q')} vs {neg_entry['finding'].get('question_id', 'Q')}",
+                "contradiction_type": "quantitative_conflict",
+                "severity": "high" if opposing_dir else "moderate",
+                "support_source_ids": list(pos_entry["sids"]),
+                "counter_source_ids": list(neg_entry["sids"]),
+                "support_claims": [_format_claim_with_sources(pos_entry["finding"])],
+                "counter_claims": [_format_claim_with_sources(neg_entry["finding"])],
+                "dimensions": {
+                    "metric": a["metric_family"],
+                    "context": ctx_label,
+                },
+                "description": (
+                    f"Quantitative conflict on '{a['metric_family']}' ({ctx_label}) "
+                    f"between {', '.join(pos_entry['sids'])} and {', '.join(neg_entry['sids'])}: {reason}."
+                ),
+            })
+
+    # 3. Cross-question stance conflicts sharing same model or dataset
+    if len(findings_by_qid) > 1:
+        all_supports = [f for f in all_findings if f.get("stance") == "support"]
+        all_counters = [f for f in all_findings if f.get("stance") == "counter"]
+        seen_cross = set()
+        for s in all_supports:
+            s_dims = {
+                str(q.get(k)).strip().lower()
+                for q in (s.get("quantitative_evidence") or [])
+                for k in ("model", "dataset")
+                if q.get(k)
+            }
+            if not s_dims:
+                continue
+            for c in all_counters:
+                if s.get("question_id") == c.get("question_id"):
+                    continue
+                c_dims = {
+                    str(q.get(k)).strip().lower()
+                    for q in (c.get("quantitative_evidence") or [])
+                    for k in ("model", "dataset")
+                    if q.get(k)
+                }
+                overlap = s_dims & c_dims
+                if not overlap:
+                    continue
+                cross_key = (s.get("question_id"), c.get("question_id"), tuple(sorted(overlap)))
+                if cross_key in seen_cross:
+                    continue
+                seen_cross.add(cross_key)
+                contradictions.append({
+                    "question_id": f"{s.get('question_id', 'Q')} vs {c.get('question_id', 'Q')}",
+                    "contradiction_type": "cross_question_conflict",
+                    "severity": "moderate",
+                    "support_source_ids": _collect_finding_sids([s]),
+                    "counter_source_ids": _collect_finding_sids([c]),
+                    "support_claims": [_format_claim_with_sources(s)],
+                    "counter_claims": [_format_claim_with_sources(c)],
+                    "dimensions": {"shared_entities": sorted(overlap)},
+                    "description": (
+                        f"Cross-question tension between {s.get('question_id')} (support) and "
+                        f"{c.get('question_id')} (counter) on {', '.join(sorted(overlap))}."
+                    ),
+                })
 
     return contradictions
 

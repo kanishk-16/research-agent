@@ -12,6 +12,7 @@ import os
 import re
 from typing import Dict, List, Any, Optional, Tuple
 
+from search_agent.extraction.grounding import deduplicate_quantitative_records
 from search_agent.latency_profiler import measure_op, record_counter
 
 
@@ -181,6 +182,7 @@ class CalibratedSynthesizer:
         )
 
         findings_summary = []
+        raw_quant = []
         for q in questions:
             qid = q.get("question_id")
             q_text = q.get("question")
@@ -191,6 +193,19 @@ class CalibratedSynthesizer:
                 stance = str(f.get("stance") or "context").upper()
                 claim = f.get("claim", "")
                 findings_summary.append(f"- [{stance}] {claim} (Cited in: {sids})")
+                for qrec in (f.get("quantitative_evidence") or []):
+                    qcopy = dict(qrec)
+                    if not qcopy.get("source_ids") and f.get("source_ids"):
+                        qcopy["source_ids"] = list(f.get("source_ids"))
+                    raw_quant.append(qcopy)
+
+        deduped_quant = deduplicate_quantitative_records(raw_quant)
+        quant_summary = "\n".join(
+            f"- {q.get('metric')}: exp={q.get('experimental_score')}, base={q.get('baseline_score')}, "
+            f"diff={q.get('absolute_difference')}, mult={q.get('multiplier')} "
+            f"[{', '.join(q.get('source_ids') or ([q['source_id']] if q.get('source_id') else []))}]"
+            for q in deduped_quant
+        ) or "- No structured quantitative records."
 
         return f"""
 You are the Lead Scientific Synthesizer of the Autonomous Research Agent (AARA).
@@ -214,6 +229,9 @@ AVAILABLE SOURCES:
 
 VERIFIED EMPIRICAL FINDINGS:
 {' '.join(findings_summary)}
+
+DEDUPLICATED QUANTITATIVE EVIDENCE:
+{quant_summary}
 
 IDENTIFIED CONTRADICTIONS & DISSONANCES:
 {json.dumps(contradictions, indent=2)}
@@ -247,6 +265,7 @@ REPORT STRUCTURE REQUIREMENTS:
             "## 2. Evidence Analysis by Sub-Question"
         ]
 
+        raw_quant = []
         for q in questions:
             qid = q.get("question_id")
             lines.append(f"### Sub-Question {qid}: {q.get('question')}")
@@ -258,8 +277,29 @@ REPORT STRUCTURE REQUIREMENTS:
                     lines.append(f"- **[{stance}]** {f.get('claim')} *({sids})*")
                     for ev in f.get("evidence", []):
                         lines.append(f"  > \"{ev.get('evidence_text')}\"")
+                    for qrec in (f.get("quantitative_evidence") or []):
+                        qcopy = dict(qrec)
+                        if not qcopy.get("source_ids") and f.get("source_ids"):
+                            qcopy["source_ids"] = list(f.get("source_ids"))
+                        raw_quant.append(qcopy)
             else:
                 lines.append("- *No verified findings extracted for this sub-question.*")
+            lines.append("")
+
+        deduped_quant = deduplicate_quantitative_records(raw_quant)
+        if deduped_quant:
+            lines.extend([
+                "## Quantitative Evidence Summary",
+                "| Metric | Value | Baseline | Difference | Sources |",
+                "| --- | --- | --- | --- | --- |",
+            ])
+            for qrec in deduped_quant:
+                metric = qrec.get("metric") or "-"
+                val = qrec.get("experimental_score") if qrec.get("experimental_score") is not None else (qrec.get("multiplier") or "-")
+                base = qrec.get("baseline_score") if qrec.get("baseline_score") is not None else "-"
+                diff = qrec.get("absolute_difference") if qrec.get("absolute_difference") is not None else "-"
+                q_sids = ", ".join(qrec.get("source_ids") or ([qrec["source_id"]] if qrec.get("source_id") else [])) or "-"
+                lines.append(f"| {metric} | {val} | {base} | {diff} | {q_sids} |")
             lines.append("")
 
         lines.extend([

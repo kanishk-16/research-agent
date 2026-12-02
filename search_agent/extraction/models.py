@@ -26,6 +26,14 @@ EvidenceItemType = Literal["quantitative", "qualitative", "methodological", "bou
 
 class EvidenceExcerptModel(BaseModel):
     """Pydantic model for a single grounded evidence quote/excerpt."""
+    source_id: Optional[str] = Field(
+        default=None,
+        description="Identifier of the source document containing this excerpt."
+    )
+    source_url: Optional[str] = Field(
+        default=None,
+        description="Canonical URL of the source document containing this excerpt."
+    )
     evidence_type: EvidenceItemType = Field(
         default="qualitative",
         description="Category of evidence excerpt."
@@ -68,8 +76,10 @@ class QuantitativeEvidenceModel(BaseModel):
     range_min: Optional[float] = Field(default=None, description="Minimum value of a reported numeric range.")
     range_max: Optional[float] = Field(default=None, description="Maximum value of a reported numeric range.")
     location_in_source: Optional[str] = Field(default=None, description="Table, Figure, or Section where the number appears.")
+    source_id: Optional[str] = Field(default=None, description="Identifier of the source document reporting this measurement.")
+    source_url: Optional[str] = Field(default=None, description="Canonical URL of the source document reporting this measurement.")
 
-    @field_validator("model", "dataset", "task", "metric", "multiplier", "location_in_source", mode="before")
+    @field_validator("model", "dataset", "task", "metric", "multiplier", "location_in_source", "source_id", "source_url", mode="before")
     @classmethod
     def _clean_optional_str(cls, v: Any) -> Optional[str]:
         if v is None:
