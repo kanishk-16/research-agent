@@ -109,6 +109,7 @@ class ResearchOrchestrator:
             research_plan=research_plan,
             openalex_provider=self.openalex_provider,
             semantic_scholar_provider=self.semantic_scholar_provider,
+            on_event=self._emit,
         )
         self._emit(
             "discovery_complete",

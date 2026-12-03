@@ -741,32 +741,69 @@ def _run_pipeline(
         from search_agent.orchestrator import ResearchOrchestrator
 
         research_rounds = 1
+        discovery_progress_emitted = False
 
         def _handle_orchestrator_event(event_name: str, payload: dict):
-            nonlocal research_rounds
+            nonlocal research_rounds, discovery_progress_emitted
 
             if event_name == "discovery_start":
+                discovery_progress_emitted = False
                 _emit("Searching academic & web providers...", type_="spinner")
 
-            elif event_name == "discovery_complete":
-                pkg = payload.get("research_pkg", [])
-                raw_candidates = len(pkg) + getattr(pkg, "duplicates_merged", 0)
+            elif event_name == "discovery_queries_resolved":
+                q_count = payload.get("query_count", 0)
+                if q_count:
+                    _emit(
+                        f"Searching {q_count} queries across Tavily, OpenAlex & Semantic Scholar...",
+                        type_="spinner",
+                    )
+
+            elif event_name == "discovery_search_complete":
+                discovery_progress_emitted = True
+                raw_candidates = payload.get("candidate_count", 0)
+                unique_count = payload.get("unique_count", 0)
+                sel_count = payload.get("selected_count", 0)
                 providers = ["Tavily", "OpenAlex", "Semantic Scholar"]
                 _emit(
-                    f"{raw_candidates} candidates -> {len(pkg)} unique sources",
+                    f"{raw_candidates} candidates -> {unique_count} unique sources",
                     type_="search_complete",
                     providers=providers,
                     candidate_count=raw_candidates,
-                    unique_count=len(pkg),
+                    unique_count=unique_count,
                 )
-
-                sel_bundle = getattr(pkg, "selection_bundle", {})
-                sel_count = len(sel_bundle.get("unique_selected_sources", []))
                 _emit(
                     f"{sel_count} sources selected for deep retrieval",
                     type_="ranking_complete",
                     selected_count=sel_count,
                 )
+
+            elif event_name == "discovery_retrieval_start":
+                sel_count = payload.get("selected_count", 0)
+                _emit(
+                    f"Retrieving full text for {sel_count} sources...",
+                    type_="spinner",
+                )
+
+            elif event_name == "discovery_complete":
+                pkg = payload.get("research_pkg", [])
+                sel_bundle = getattr(pkg, "selection_bundle", {})
+                sel_count = len(sel_bundle.get("unique_selected_sources", []))
+
+                if not discovery_progress_emitted:
+                    raw_candidates = len(pkg) + getattr(pkg, "duplicates_merged", 0)
+                    providers = ["Tavily", "OpenAlex", "Semantic Scholar"]
+                    _emit(
+                        f"{raw_candidates} candidates -> {len(pkg)} unique sources",
+                        type_="search_complete",
+                        providers=providers,
+                        candidate_count=raw_candidates,
+                        unique_count=len(pkg),
+                    )
+                    _emit(
+                        f"{sel_count} sources selected for deep retrieval",
+                        type_="ranking_complete",
+                        selected_count=sel_count,
+                    )
 
                 ret_stats = getattr(pkg, "retrieval_stats", {})
                 retrieved_ok = ret_stats.get("successes", sel_count)

@@ -474,6 +474,49 @@ class TestSection3AsyncPipelineAndBackoff(unittest.TestCase):
         slept = asyncio.run(async_exponential_backoff_sleep(0, base_delay=0.01, max_delay=0.05))
         self.assertGreaterEqual(slept, 0.005)
 
+    def test_run_research_emits_granular_discovery_events(self):
+        from search_agent.researcher import run_research
+
+        class MockTavily:
+            def search(self, **kwargs):
+                return {
+                    "results": [
+                        {
+                            "title": "Cool Roofs in India",
+                            "url": "https://example.org/cool-roofs",
+                            "content": "Cool roofs reduce indoor peak temperatures in hot-dry Indian cities.",
+                        }
+                    ]
+                }
+
+        questions = [
+            {
+                "id": "Q1",
+                "question": "How do cool roofs affect indoor temperatures?",
+                "preferred_source_types": ["web"],
+                "search_strategy": {"primary_queries": ["cool roofs indoor temperature India"]},
+            }
+        ]
+        events = []
+        run_research(
+            tavily_client=MockTavily(),
+            topic="Cool Roofs",
+            research_questions=questions,
+            research_plan={"questions": questions},
+            on_event=lambda name, payload: events.append((name, payload)),
+        )
+        event_names = [name for name, _ in events]
+        self.assertEqual(
+            event_names,
+            [
+                "discovery_queries_resolved",
+                "discovery_search_complete",
+                "discovery_retrieval_start",
+            ],
+        )
+        self.assertEqual(events[0][1]["query_count"], 1)
+        self.assertGreaterEqual(events[1][1]["candidate_count"], 1)
+
 
 class TestSection4ArchitectureAndOrchestrator(unittest.TestCase):
     """Verifies Section 4 monolith deconstruction and architecture:

@@ -278,6 +278,16 @@ async def _resolve_question_queries_async(
     return question_id, question, query_records
 
 
+def _emit_progress_event(on_event, event_name: str, **payload) -> None:
+    """Safely invoke an optional progress callback without breaking the pipeline."""
+    if on_event is None:
+        return
+    try:
+        on_event(event_name, payload)
+    except Exception:
+        pass
+
+
 async def run_research_async(
     tavily_client,
     topic,
@@ -287,6 +297,7 @@ async def run_research_async(
     openalex_provider=None,
     semantic_scholar_provider=None,
     max_concurrency: int = 8,
+    on_event=None,
 ):
     """
     Asynchronous Phase 2 research pipeline using asyncio.gather():
@@ -349,6 +360,12 @@ async def run_research_async(
             break
 
     # 3. Execute all queries across Tavily, OpenAlex, and Semantic Scholar concurrently via asyncio.gather()
+    _emit_progress_event(
+        on_event,
+        "discovery_queries_resolved",
+        question_count=len(research_questions),
+        query_count=len(scheduled_specs),
+    )
     semaphore = asyncio.Semaphore(max_concurrency)
     with measure_stage("multi_provider_search"):
         bundle_outputs = await asyncio.gather(
@@ -424,6 +441,19 @@ async def run_research_async(
     print(f"Duplicates merged: {candidate_count - len(unique_results)}")
     print(f"\nSelected unique sources for retrieval: {len(unique_selected)}")
 
+    _emit_progress_event(
+        on_event,
+        "discovery_search_complete",
+        candidate_count=candidate_count,
+        unique_count=len(unique_results),
+        selected_count=len(unique_selected),
+    )
+    _emit_progress_event(
+        on_event,
+        "discovery_retrieval_start",
+        selected_count=len(unique_selected),
+    )
+
     retrieval_stats = await asyncio.to_thread(
         retrieve_selected_sources,
         tavily_client,
@@ -454,7 +484,8 @@ def run_research(
     gemini_client=None,
     research_plan=None,
     openalex_provider=None,
-    semantic_scholar_provider=None
+    semantic_scholar_provider=None,
+    on_event=None,
 ):
     """
     Synchronous entrypoint wrapping the concurrent asyncio.gather() search pipeline.
@@ -468,6 +499,7 @@ def run_research(
             research_plan=research_plan,
             openalex_provider=openalex_provider,
             semantic_scholar_provider=semantic_scholar_provider,
+            on_event=on_event,
         )
     )
 
