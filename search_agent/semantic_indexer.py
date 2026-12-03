@@ -12,6 +12,7 @@ Implements:
 import math
 import re
 import threading
+import zlib
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
@@ -399,7 +400,7 @@ def _generate_sparse_vector(text: str, dim: int = 128) -> List[float]:
     if not tokens:
         return vec
     for t in tokens:
-        idx = abs(hash(t)) % dim
+        idx = zlib.crc32(t.encode("utf-8")) % dim
         vec[idx] += 1.0
     # L2 normalize
     norm = math.sqrt(sum(x * x for x in vec))

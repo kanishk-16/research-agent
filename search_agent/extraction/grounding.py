@@ -7,7 +7,7 @@ and structured response parsing.
 
 import json
 import re
-from typing import List
+from typing import Any, List
 
 from ..semantic_indexer import stem_word
 from .models import (
@@ -379,7 +379,154 @@ def extract_heuristic_quantitative_records(text: str, source_id: str, content_to
 
     if content_to_use:
         records = [_verify_quantitative_grounding(r, content_to_use) for r in records]
-    return records
+    return deduplicate_quantitative_records(records)
+
+
+def _norm_quant_str(val: Any) -> str:
+    if val is None:
+        return ""
+    return re.sub(r"\s+", " ", str(val).strip().lower())
+
+
+def _norm_quant_num(val: Any) -> str:
+    if val is None or val == "":
+        return ""
+    if isinstance(val, (int, float)):
+        return f"{round(float(val), 4):g}"
+    try:
+        return f"{round(float(str(val).strip().rstrip('%')), 4):g}"
+    except (ValueError, TypeError):
+        return _norm_quant_str(val)
+
+
+def deduplicate_quantitative_records(records: List[dict]) -> List[dict]:
+    """
+    Deduplicate quantitative evidence records while preserving and merging
+    source provenance (`source_id`, `source_ids`, `source_url`, `source_urls`)
+    and retaining the richest metadata fields.
+    """
+    if not records:
+        return []
+
+    deduped: List[dict] = []
+    exact_index: dict = {}
+    same_source_core_index: dict = {}
+
+    def _collect_sources(rec: dict) -> tuple[List[str], List[str]]:
+        sids: List[str] = []
+        surls: List[str] = []
+        for s in ([rec.get("source_id")] + list(rec.get("source_ids") or [])):
+            s_clean = str(s or "").strip()
+            if s_clean and s_clean not in sids:
+                sids.append(s_clean)
+        for u in ([rec.get("source_url")] + list(rec.get("source_urls") or [])):
+            u_clean = str(u or "").strip()
+            if u_clean and u_clean not in surls:
+                surls.append(u_clean)
+        return sids, surls
+
+    def _richness(rec: dict) -> int:
+        return sum(
+            1 for k in (
+                "model", "dataset", "task", "unit", "baseline_score", "baseline",
+                "experimental_score", "value", "absolute_difference", "relative_difference",
+                "multiplier", "range_min", "range_max", "location_in_source", "source_url"
+            )
+            if rec.get(k) not in (None, "", [])
+        )
+
+    for raw in records:
+        if not isinstance(raw, dict):
+            continue
+        rec = dict(raw)
+        sids, surls = _collect_sources(rec)
+        if sids and not rec.get("source_id"):
+            rec["source_id"] = sids[0]
+        if sids:
+            rec["source_ids"] = list(sids)
+        if surls and not rec.get("source_url"):
+            rec["source_url"] = surls[0]
+        if surls:
+            rec["source_urls"] = list(surls)
+
+        metric_norm = _norm_quant_str(rec.get("metric"))
+        exp_norm = _norm_quant_num(rec.get("experimental_score") if rec.get("experimental_score") is not None else (rec.get("value") if rec.get("value") is not None else rec.get("effect_size")))
+        base_norm = _norm_quant_num(rec.get("baseline_score") if rec.get("baseline_score") is not None else rec.get("baseline"))
+        diff_norm = _norm_quant_num(rec.get("absolute_difference") if rec.get("absolute_difference") is not None else rec.get("difference"))
+        rel_norm = _norm_quant_num(rec.get("relative_difference"))
+        mult_norm = _norm_quant_str(rec.get("multiplier"))
+        rmin_norm = _norm_quant_num(rec.get("range_min"))
+        rmax_norm = _norm_quant_num(rec.get("range_max"))
+        unit_norm = _norm_quant_str(rec.get("unit"))
+        model_norm = _norm_quant_str(rec.get("model"))
+        dataset_norm = _norm_quant_str(rec.get("dataset"))
+        task_norm = _norm_quant_str(rec.get("task"))
+
+        exact_key = (
+            metric_norm, exp_norm, base_norm, diff_norm, rel_norm,
+            mult_norm, rmin_norm, rmax_norm, unit_norm,
+            model_norm, dataset_norm, task_norm,
+        )
+        core_key = (
+            tuple(sorted(sids)),
+            metric_norm, exp_norm, base_norm, diff_norm, rel_norm,
+            mult_norm, rmin_norm, rmax_norm,
+        )
+
+        target_idx = exact_index.get(exact_key)
+        if target_idx is None and sids:
+            # Also merge if same source reported exact same metric & values with sparser context
+            cand_idx = same_source_core_index.get(core_key)
+            if cand_idx is not None:
+                existing = deduped[cand_idx]
+                ex_ctx = (_norm_quant_str(existing.get("model")), _norm_quant_str(existing.get("dataset")), _norm_quant_str(existing.get("task")))
+                new_ctx = (model_norm, dataset_norm, task_norm)
+                if all(not a or not b or a == b for a, b in zip(ex_ctx, new_ctx)):
+                    target_idx = cand_idx
+
+        if target_idx is not None:
+            existing = deduped[target_idx]
+            if _richness(rec) > _richness(existing):
+                # Keep richer fields while preserving merged sources
+                ex_sids, ex_surls = _collect_sources(existing)
+                merged = dict(rec)
+                for s in ex_sids:
+                    if s not in sids:
+                        sids.append(s)
+                for u in ex_surls:
+                    if u not in surls:
+                        surls.append(u)
+                if sids:
+                    merged["source_id"] = merged.get("source_id") or sids[0]
+                    merged["source_ids"] = sids
+                if surls:
+                    merged["source_url"] = merged.get("source_url") or surls[0]
+                    merged["source_urls"] = surls
+                deduped[target_idx] = merged
+                exact_index[exact_key] = target_idx
+            else:
+                ex_sids, ex_surls = _collect_sources(existing)
+                for s in sids:
+                    if s not in ex_sids:
+                        ex_sids.append(s)
+                for u in surls:
+                    if u not in ex_surls:
+                        ex_surls.append(u)
+                if ex_sids:
+                    existing["source_id"] = existing.get("source_id") or ex_sids[0]
+                    existing["source_ids"] = ex_sids
+                if ex_surls:
+                    existing["source_url"] = existing.get("source_url") or ex_surls[0]
+                    existing["source_urls"] = ex_surls
+            continue
+
+        idx = len(deduped)
+        deduped.append(rec)
+        exact_index[exact_key] = idx
+        if sids:
+            same_source_core_index.setdefault(core_key, idx)
+
+    return deduped
 
 
 def _parse_structured_extraction_response(response) -> FindingExtractionModel:

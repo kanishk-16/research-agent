@@ -64,7 +64,9 @@ Return ONLY valid JSON with this exact structure:
 Generate exactly {NORMAL_QUERIES_PER_QUESTION} concise,
 distinct, evidence-oriented normal queries.
 Generate exactly {COUNTER_QUERIES_PER_QUESTION} concise counter-evidence
-query when counter-evidence is required; otherwise return an empty list.
+query when counter-evidence is required (targeting negative results,
+baseline superiority, failure modes, or empirical refutations); otherwise
+return an empty list.
 Do not include URLs, source names, citations, explanations, or Markdown.
 """
 
@@ -226,8 +228,8 @@ def fallback_search_queries(
             {
                 "question_id": question_id,
                 "query_text": (
-                    f"{question_text} limitations failures "
-                    "contradictory evidence"
+                    f"{question_text} limitations failure modes "
+                    "negative results baseline outperforms"
                 ),
                 "query_type": "counter"
             }
