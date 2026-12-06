@@ -230,6 +230,9 @@ docker compose up --build -d
 ```
 This builds and starts the `api` container (`python -m ui.server`) mapped to `http://localhost:5000` with `./data:/app/data` persisted. *(Optional preview services `worker`, `redis`, and `postgres` are gated behind `--profile multi-tenant`.)*
 
+#### Deploy on Render (or Cloud PaaS)
+When deploying `python -m ui.server` to Render or another cloud host without a local `.env` file, set `GEMINI_API_KEY` and `TAVILY_API_KEY` in the service's **Environment Variables** (plus optional `SEMANTIC_SCHOLAR_API_KEY` to avoid rate limits on shared IPs). You can verify configuration via `GET /api/status` (`"gemini": true`, `"tavily": true`), and watch live discovery progress (`discovery_queries_resolved` → `discovery_search_complete` → `discovery_retrieval_start`) streamed over `/api/stream`.
+
 ---
 
 ## 📄 Research Artifacts
@@ -261,10 +264,10 @@ python -m verifier.reliability_benchmark --check --write-report evaluation_logs/
 
 ## 🧪 Testing
 
-ARA includes a comprehensive test suite (**230 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, 5-gate EVL validation, and research-output reliability benchmarks:
+ARA includes a comprehensive test suite (**232 passing unit tests**) covering CLI UI rendering, Jinja2 HTML report generation, offline demo execution, zero-shot cross-domain ranking, Pydantic `FindingExtractionModel` constrained decoding, `asyncio.gather()` multi-provider concurrency, jittered exponential backoff, multi-tier SHA-256 caching, timeout/fallback routing & circuit-breaker resilience, latency profiling, 3-phase checkpointing, relational/vector database search, ar5iv/Unpaywall/Europe PMC integrations, JWT/BYOK authentication, SSE streaming, 5-gate EVL validation, and research-output reliability benchmarks:
 
 ```bash
-# Run entire test suite (230 tests)
+# Run entire test suite (232 tests)
 pytest
 
 # Run reliability & contradiction evaluation benchmarks
@@ -343,22 +346,26 @@ research-agent/
 │
 ├── verifier/                   # Fail-closed claim audit & reliability benchmark engine
 │   ├── claim_verifier.py       # Verifies quotes, numbers, and source links against raw text
+│   ├── held_out_corpus.py      # 24-question held-out benchmark corpus across 3 domains
 │   └── reliability_benchmark.py # Measurable KPIs (dedup, source linkage, contradiction F1, grounding)
 │
 ├── synthesizer/                # Phase 4: Calibrated Report Generation
 │   └── calibrated_synthesizer.py # Epistemic Confidence Score & calibrated synthesis
 │
 ├── ui/                         # Web Dashboards & REST/SSE APIs
+│   ├── app.html                # ChatGPT-style single-page research web interface
 │   ├── server.py               # Web server with unified ResearchOrchestrator & /api/stream SSE
 │   └── fastapi_app.py          # Asynchronous FastAPI backend with OpenAPI & background jobs
 │
 ├── data/                       # Generated research artifacts & checkpoints
-├── tests/                      # Automated test suite (230 tests passing)
+├── evaluation_logs/            # Held-out benchmark & ablation reports (BENCHMARK_REPORT.md)
+├── tests/                      # Automated test suite (232 tests passing)
 ├── Dockerfile                  # Production container image definition
 ├── docker-compose.yml          # Multi-container stack (api, worker, redis, postgres/pgvector)
 ├── demo_semantic_pipeline.py   # Interactive 7-step IR & passage chunking console demo
 ├── main.py                     # CLI entrypoint
-└── requirements.txt            # Project dependencies
+├── requirements.txt            # Project dependencies
+└── requirements-lock.txt       # Pinned dependency lockfile
 ```
 
 ---
