@@ -2,6 +2,8 @@
 
 > **Evidence-driven research from question to conclusion**
 
+🔗 **Live Deployment:** [https://ara-research-agent.onrender.com/](https://ara-research-agent.onrender.com/)
+
 ARA (Autonomous Research Agent) is a multi-agent autonomous research system designed for rigorous, evidence-backed scientific and technical inquiry using Large Language Models.
 
 Unlike conventional search-and-summarize RAG pipelines that produce shallow overviews, ARA operates like a scientific investigator: decomposing inquiries into testable hypotheses, actively seeking counter-evidence, querying multi-provider academic databases (OpenAlex, Semantic Scholar) and web sources, enforcing strict evidence provenance with verbatim quotes, and synthesizing findings into an auditable academic report with deterministic citations.
@@ -51,6 +53,22 @@ Unlike conventional search-and-summarize RAG pipelines that produce shallow over
   - **End-to-End Claim & Numerical Source Linkage**: Enforces `source_id`/`source_ids` and canonical `source_url`/`source_urls` on every extracted finding, excerpt, and quantitative record, verified by `ClaimVerifier.verify_quantitative_numbers()`.
   - **Multi-Angle Contradiction Analysis**: `detect_empirical_contradictions()` identifies within-question stance oppositions, quantitative directional/magnitude conflicts (≥25% divergence), and cross-question entity conflicts with source provenance.
   - **Measurable Reliability Benchmarks**: Built-in `verifier/reliability_benchmark.py` suite scoring quantitative deduplication, source linkage rate, contradiction detection F1, and grounding precision.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Language & Runtime** | Python 3.11+ (`python:3.12-slim` in Docker), `asyncio` |
+| **LLM & Embeddings** | Google Gemini (`google-genai` SDK, `gemini-embedding-001`), Pydantic (`response_schema` constrained decoding) |
+| **Search & Academic APIs** | Tavily (`tavily-python`), OpenAlex, Semantic Scholar, Europe PMC, ar5iv / arXiv HTML5, Unpaywall |
+| **Document Parsing & IR** | `pypdf`, custom 5-stage Porter Stemmer, Robertson–Spärck Jones BM25, cosine similarity, 350-word passage chunking |
+| **Web Backend & Streaming** | Flask, Flask-CORS, Server-Sent Events (SSE) (`/api/stream`), FastAPI & Uvicorn *(experimental preview)* |
+| **CLI & Templating** | Rich (terminal UI), Jinja2 (`templates/report.html.jinja2`) |
+| **Storage & Caching** | SQLite (WAL-backed `MultiTierCache` & relational/vector schemas), PostgreSQL (`pgvector`) & Redis *(multi-tenant preview)* |
+| **Security & Auth** | HS256 JWT authentication, `cryptography.fernet` / AEAD BYOK encryption |
+| **Deployment & Testing** | Docker, Docker Compose, Render ([ara-research-agent.onrender.com](https://ara-research-agent.onrender.com/)), `pytest` |
 
 ---
 
@@ -231,6 +249,8 @@ docker compose up --build -d
 This builds and starts the `api` container (`python -m ui.server`) mapped to `http://localhost:5000` with `./data:/app/data` persisted. *(Optional preview services `worker`, `redis`, and `postgres` are gated behind `--profile multi-tenant`.)*
 
 #### Deploy on Render (or Cloud PaaS)
+**Live URL:** [https://ara-research-agent.onrender.com/](https://ara-research-agent.onrender.com/)
+
 When deploying `python -m ui.server` to Render or another cloud host without a local `.env` file, set `GEMINI_API_KEY` and `TAVILY_API_KEY` in the service's **Environment Variables** (plus optional `SEMANTIC_SCHOLAR_API_KEY` to avoid rate limits on shared IPs). You can verify configuration via `GET /api/status` (`"gemini": true`, `"tavily": true`), and watch live discovery progress (`discovery_queries_resolved` → `discovery_search_complete` → `discovery_retrieval_start`) streamed over `/api/stream`.
 
 ---
