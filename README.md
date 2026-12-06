@@ -212,7 +212,7 @@ Every research run writes synchronized artifacts under `data/`:
 
 ---
 
-## 📊 Reliability Evaluation & Known Limitations
+## 📊 Reliability Evaluation
 
 ARA includes an offline, reproducible **24-question held-out benchmark** across 3 domains (*AI & Systems*, *Clinical Medicine*, *Economics & Climate Policy*) using frozen source documents and deterministic sparse embeddings (`gemini_client=None`).
 
@@ -248,12 +248,6 @@ python -m verifier.reliability_benchmark --check --write-report evaluation_logs/
 | `targeted_research_rounds` | `120.95s` (`45.61%`) | `1` autonomous re-search round |
 | `contradiction_and_synthesis` | `58.32s` (`21.99%`) | Contradiction check + calibrated synthesis (`0.01s` HTML render) |
 | **LLM & Cache Telemetry** | `8` calls / `46,857` tokens | `14` attempts (`6` retries, `4` fallbacks, `2.31s` backoff); `7` cache hits / `85` misses |
-
-### Current Limitations & Observed Failure Cases
-- **Contradiction False Positives (`AI-03`, `AI-04`, `MED-03`, `MED-04`):** `detect_empirical_contradictions()` currently flags `stance_opposition` on *apparent disagreements* without accounting for differences in study populations or evaluation metrics (resulting in 50.00% contradiction precision).
-- **Over-Strict EVL Gate 1 Rejections (`AI-08`, `MED-03`):** Valid evidence was rejected due to strict keyword/marker rules (e.g., missing comparative reasoning indicators or disqualified biological/medical markers), contributing to the 11.11% drop in valid evidence retention.
-- **Insufficient-Evidence Leakage & Grounding Mismatch (`AI-05`, `MED-05`):** One unsupported finding survived on an insufficient-evidence question (`AI-05`), and one quantitative grounding mismatch occurred (`MED-05`).
-- **Single-User Architecture:** Session state and artifacts are stored locally under `data/`.
 
 ---
 
