@@ -234,6 +234,21 @@ python -m verifier.reliability_benchmark --check --write-report evaluation_logs/
 | Retrieval Ablation (Hybrid vs. BM25-Only) | **MRR +0.0209** | Precision@2: `0.8542` (both), Recall@2: `0.9792` (both), MRR: `0.9792` vs. `0.9583` |
 | Validation Ablation (With vs. Without EVL) | **-8.41% unsupported** | Unsupported claim rate drops `14.29% -> 5.88%`; valid evidence retention drops `100.00% -> 88.89%` |
 
+### Runtime & Latency Profiling (`RunProfiler`)
+
+`search_agent/latency_profiler.py` records per-stage wall-clock timings, execution counters, and LLM observability to `data/metrics/profile_run_*.json`. Below is a sample completed run (*"Do urban trees cool streets more effectively than shade structures during heat waves..."*, total wall-clock time **`265.20s`**, unattributed **`0.92%`**):
+
+| Stage / Metric | Measured Value | Notes |
+|---|---|---|
+| `planning` | `9.26s` (`3.49%`) | Initial research plan & hypothesis generation |
+| `multi_provider_search` | `11.06s` (`4.17%`) | `16` Tavily, `10` OpenAlex, `10` Semantic Scholar requests |
+| `deduplication_and_ranking` | `32.54s` (`12.27%`) | BM25 + embedding similarity ranking |
+| `content_retrieval` | `30.61s` (`11.54%`) | `2` PDF downloads + web/full-text extraction |
+| `evidence_extraction` | `35.22s` (`13.28%`) | `26` EVL validations |
+| `targeted_research_rounds` | `120.95s` (`45.61%`) | `1` autonomous re-search round |
+| `contradiction_and_synthesis` | `58.32s` (`21.99%`) | Contradiction check + calibrated synthesis (`0.01s` HTML render) |
+| **LLM & Cache Telemetry** | `8` calls / `46,857` tokens | `14` attempts (`6` retries, `4` fallbacks, `2.31s` backoff); `7` cache hits / `85` misses |
+
 ### Current Limitations & Observed Failure Cases
 - **Contradiction False Positives (`AI-03`, `AI-04`, `MED-03`, `MED-04`):** `detect_empirical_contradictions()` currently flags `stance_opposition` on *apparent disagreements* without accounting for differences in study populations or evaluation metrics (resulting in 50.00% contradiction precision).
 - **Over-Strict EVL Gate 1 Rejections (`AI-08`, `MED-03`):** Valid evidence was rejected due to strict keyword/marker rules (e.g., missing comparative reasoning indicators or disqualified biological/medical markers), contributing to the 11.11% drop in valid evidence retention.
